@@ -1561,8 +1561,10 @@ body::-webkit-scrollbar-thumb:hover {
 /* ===== Fase 3: sugestões e acabou em casa ===== */
 .sugestoes-box { background: var(--bg-surface, rgba(99,102,241,0.06)); border: 1px dashed var(--primary-color, #6366f1); border-radius: 12px; padding: 10px; }
 .sugestoes-box h4 { margin: 0 0 8px; font-size: 0.9rem; color: var(--primary-color, #6366f1); }
-.sugestao-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-radius: 8px; margin: 4px 0; background: var(--bg-main, #fff); }
+.sugestao-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 6px 8px; border-radius: 8px; margin: 4px 0; background: var(--bg-main, #fff); }
 .sugestao-item button { padding: 4px 10px; border: none; border-radius: 6px; background: var(--primary-color, #6366f1); color: #fff; cursor: pointer; font-size: 0.8rem; }
+.sugestao-acoes { display: flex; gap: 4px; align-items: center; }
+.sugestao-item button.sugestao-dispensar { background: transparent; color: var(--text-secondary); font-size: 0.9rem; padding: 6px 10px; min-height: 32px; }
 .acabou-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid var(--border-color, #eee); cursor: pointer; }
 .acabou-item:hover { background: var(--bg-surface, rgba(99,102,241,0.08)); }
 .acabou-item .nome { font-weight: 500; }

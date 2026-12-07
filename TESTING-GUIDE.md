@@ -49,7 +49,7 @@ Versão do app: **1.0.0** (ver `package.json`).
 
 ## 🔍 Teste Completo (15 minutos)
 
-### Fluxos principais (18)
+### Fluxos principais (19)
 
 #### 1. Pendências de peso
 - [ ] Adicionar produto "Banana" com unidade "kg"
@@ -181,6 +181,27 @@ Versão do app: **1.0.0** (ver `package.json`).
 - [ ] Clicar num deles
 - [ ] ✅ Deve abrir o Google Maps externo com a rota
 
+#### 19. Lembrete de recompra ("Hora de recomprar")
+O lembrete usa o histórico de compras: só aparece para produto comprado pelo menos 2 vezes nos últimos 90 dias, quando o intervalo médio entre as compras já passou ou falta 1 dia. Para testar sem esperar semanas, semeie o histórico no console (F12) — exporte seus dados antes (item 3) para não perder o histórico real:
+```javascript
+// Arroz comprado há 16 e há 8 dias: intervalo médio de 8 dias, última compra há 8 dias → na hora de recomprar
+const agora = Date.now(), dia = 86400000;
+localStorage.setItem('boughtItems_v3', JSON.stringify([
+  { nome: 'Arroz', date: new Date(agora - 16*dia).toISOString(), preco: 20, qtd: 1, unidade: 'un' },
+  { nome: 'Arroz', date: new Date(agora - 8*dia).toISOString(), preco: 21, qtd: 1, unidade: 'un' }
+]));
+```
+- [ ] Recarregar a página
+- [ ] ✅ Deve aparecer a seção "⏰ Hora de recomprar" na tela inicial com o Arroz: "última compra há 8 dias · a cada ~8 dias"
+- [ ] Clicar "+ lista" no Arroz
+- [ ] ✅ O Arroz entra na lista e some da seção de lembretes
+- [ ] Apagar o Arroz da lista (sem comprar)
+- [ ] ✅ O lembrete **NÃO** volta — só reaparece depois da próxima compra do Arroz
+- [ ] Semear o histórico de novo e clicar no ✕ ("Não agora")
+- [ ] ✅ O lembrete some e não volta até a próxima compra
+- [ ] ⚠️ Produto comprado só 1 vez, ou com intervalo menor que 3 dias, nunca aparece no lembrete
+- [ ] ⚠️ O lembrete é só no seu celular: não sincroniza para o outro celular (só a lista ativa sincroniza — ver item 15)
+
 ---
 
 ## 🐛 Checklist de Erros Comuns
@@ -197,7 +218,7 @@ localStorage.getItem('boughtItems_v3')
 localStorage.getItem('priceHistory_v3')
 ```
 - [ ] ✅ Dados devem estar salvos corretamente
-- [ ] Outras chaves do app: `despensa_v1`, `budget_v1`, `sync_code_v1`, `savedLists_v3`, `savedPurchases_v1`, `ultimaCompra_v1`
+- [ ] Outras chaves do app: `despensa_v1`, `budget_v1`, `sync_code_v1`, `savedLists_v3`, `savedPurchases_v1`, `ultimaCompra_v1`, `lembretesDispensados_v1`
 
 ### Permissões
 - [ ] ✅ Localização permitida (para mapas)
@@ -234,11 +255,11 @@ Se tiver Android/iOS:
 
 ## 🎯 Resultado Esperado
 
-**Tudo funcionando**: 24/24 ✅ (6 do teste rápido + 18 do teste completo)
+**Tudo funcionando**: 25/25 ✅ (6 do teste rápido + 19 do teste completo)
 **Alguns problemas**: Anote quais falharam
 **Muitos erros**: Verifique console do navegador
 
-> Os itens 15 (sincronização) e 18 (mapas) só podem ser testados com 2 celulares e com localização permitida, respectivamente. Se não der para testá-los agora, o resultado é "22/22 ✅ + 2 pendentes de teste".
+> Os itens 15 (sincronização) e 18 (mapas) só podem ser testados com 2 celulares e com localização permitida, respectivamente. Se não der para testá-los agora, o resultado é "23/23 ✅ + 2 pendentes de teste".
 
 ---
 
@@ -265,6 +286,7 @@ Se tiver Android/iOS:
 [ ] 💾 Dados salvam no localStorage
 [ ] 📲 Botão de instalar aparece (Android, quando oferecido)
 [ ] 📦 Despensa, ⚡ Modo rápido e 🔁 Repetir última compra estão no menu/tela
+[ ] ⏰ Seção "Hora de recomprar" aparece quando um produto está na hora (ver item 19)
 ```
 
 **Tempo estimado**: 15-20 minutos para teste completo

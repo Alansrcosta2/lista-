@@ -836,6 +836,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!aisles || typeof aisles !== 'object') aisles = {};
   let barcodeMap = lerJSON('barcodeMap_v1', {});
   if (!barcodeMap || typeof barcodeMap !== 'object') barcodeMap = {};
+  // Lembrete de recompra: { nomeMinusculo: ultimoMs da compra na hora da dispensa }
+  // — o lembrete some até a próxima compra do produto (ver calcularSugestoes).
+  let lembretesDispensados = lerJSON('lembretesDispensados_v1', {});
+  if (!lembretesDispensados || typeof lembretesDispensados !== 'object') lembretesDispensados = {};
 
   // A9: poda de boughtItems com mais de 12 meses (com export prévio para chave local)
   (function podarBoughtItemsAntigos() {
@@ -869,10 +873,11 @@ document.addEventListener('DOMContentLoaded', () => {
     gravar('avgWeightPerPiece_v1', avgWeightPerPiece, Object.keys(avgWeightPerPiece).length === 0);
     gravar('aisles_v1', aisles, Object.keys(aisles).length === 0);
     gravar('barcodeMap_v1', barcodeMap, Object.keys(barcodeMap).length === 0);
+    gravar('lembretesDispensados_v1', lembretesDispensados, Object.keys(lembretesDispensados).length === 0);
     if (window.pushSync) { try { window.pushSync(); } catch (_) { } }
   };
 
-  // A10: backup/export completo — as 20 chaves do app + versão do formato
+  // A10: backup/export completo — as 21 chaves do app + versão do formato
   function montarBackupCompleto() {
     const lerCru = (chave, padrao) => { try { const raw = localStorage.getItem(chave); return raw ? JSON.parse(raw) : padrao; } catch (_) { return padrao; } };
     return {
@@ -899,6 +904,7 @@ document.addEventListener('DOMContentLoaded', () => {
         smartProfile_v1: (typeof smartUnit !== 'undefined' && smartUnit) ? smartUnit.perfil : lerCru('smartProfile_v1', { local: 'supermercado' }),
         sessaoInicio_v1: sessaoInicio || 0,
         lastBackup_v1: Number(localStorage.getItem('lastBackup_v1') || 0) || 0,
+        lembretesDispensados_v1: lembretesDispensados || {},
         onboardingDone: localStorage.getItem('onboardingDone') || ''
       }
     };
@@ -2610,7 +2616,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const validate = (d) => {
             const errors = [];
             if (!d || typeof d !== 'object' || Array.isArray(d)) { errors.push('Arquivo inválido: esperado um objeto JSON'); return { valid: false, errors }; }
-            const CHAVES_CONHECIDAS = ['lista', 'boughtItems', 'priceHistory', 'localProducts', 'theme', 'savedLists_v3', 'savedPurchases_v1', 'ultimaCompra_v1', 'despensa_v1', 'aisles_v1', 'barcodeMap_v1', 'avgWeightPerPiece_v1', 'suggestedProducts_v1', 'budget_v1', 'sync_code_v1', 'smartHistory_v1', 'smartProfile_v1', 'sessaoInicio_v1', 'lastBackup_v1', 'onboardingDone'];
+            const CHAVES_CONHECIDAS = ['lista', 'boughtItems', 'priceHistory', 'localProducts', 'theme', 'savedLists_v3', 'savedPurchases_v1', 'ultimaCompra_v1', 'despensa_v1', 'aisles_v1', 'barcodeMap_v1', 'avgWeightPerPiece_v1', 'suggestedProducts_v1', 'budget_v1', 'sync_code_v1', 'smartHistory_v1', 'smartProfile_v1', 'sessaoInicio_v1', 'lastBackup_v1', 'lembretesDispensados_v1', 'onboardingDone'];
             if (!Object.keys(d).some(k => CHAVES_CONHECIDAS.includes(k))) errors.push('Nenhuma chave conhecida do Lista+ encontrada no arquivo');
             if (modoInvalido) errors.push('Modo de importação inválido: "' + mode + '" (use merge, update ou replace)');
             if (d.lista && !Array.isArray(d.lista)) errors.push('lista deve ser um array');
@@ -2701,6 +2707,15 @@ document.addEventListener('DOMContentLoaded', () => {
               }
               if (src.onboardingDone && modo !== 'merge') setItemSeguro('onboardingDone', String(src.onboardingDone));
               if (src.lastBackup_v1 != null && modo !== 'merge') setItemSeguro('lastBackup_v1', String(src.lastBackup_v1));
+              // lembretes dispensados: no merge, fica o registro mais recente por produto
+              if (src.lembretesDispensados_v1 && typeof src.lembretesDispensados_v1 === 'object') {
+                if (modo === 'replace') lembretesDispensados = Object.assign({}, src.lembretesDispensados_v1);
+                else Object.keys(src.lembretesDispensados_v1).forEach(k => {
+                  const v = Number(src.lembretesDispensados_v1[k]) || 0;
+                  if (v > (Number(lembretesDispensados[k]) || 0)) lembretesDispensados[k] = v;
+                });
+                setItemSeguro('lembretesDispensados_v1', JSON.stringify(lembretesDispensados));
+              }
               if (src.sync_code_v1 && modo !== 'merge') {
                 syncCode = String(src.sync_code_v1);
                 setItemSeguro('sync_code_v1', syncCode);
@@ -3026,8 +3041,16 @@ document.addEventListener('DOMContentLoaded', () => {
     return arr;
   }
 
-  // --- Sugestões automáticas pelo histórico ---
+  // --- Lembrete de recompra ("Hora de recomprar") ---
+  // O motor já existia como "Sugestões (compra recorrente)"; aqui ele virou
+  // lembrete de verdade: só aparece quando o intervalo médio entre compras
+  // já passou ou falta 1 dia, mostra há quantos dias foi a última compra e
+  // o intervalo médio, e some até o próximo ciclo quando o item entra na
+  // lista, é comprado ou é dispensado (✕ "não agora"). Tudo local, sem
+  // notificação push nem plugin novo; não sincroniza (só a lista ativa
+  // sincroniza — ver D8 no PLANO-DE-CORRECOES.md).
   const sugestoesContainer = document.getElementById('sugestoes-container');
+  const UM_DIA_MS = 24 * 60 * 60 * 1000;
 
   function calcularSugestoes() {
     const sug = [];
@@ -3045,23 +3068,29 @@ document.addEventListener('DOMContentLoaded', () => {
     Object.keys(porNome).forEach(k => {
       if (nomesNaLista.has(k)) return;
       const datas = porNome[k].sort((a, b) => a - b);
-      // M21: exige 2 compras nos últimos 90 dias; ignora intervalo 0 e impõe mínimo de 3 dias
-      const recentes = datas.filter(t => agora - t <= 90 * 24 * 60 * 60 * 1000);
+      // exige 2 compras nos últimos 90 dias; ignora intervalo 0 e impõe mínimo de 3 dias
+      const recentes = datas.filter(t => agora - t <= 90 * UM_DIA_MS);
       if (recentes.length < 2) return;
       // intervalo médio entre compras recentes
       let soma = 0;
       for (let i = 1; i < recentes.length; i++) soma += (recentes[i] - recentes[i - 1]);
       let intervalo = soma / (recentes.length - 1);
-      const INTERVALO_MIN_MS = 3 * 24 * 60 * 60 * 1000;
+      const INTERVALO_MIN_MS = 3 * UM_DIA_MS;
       if (!isFinite(intervalo) || intervalo < INTERVALO_MIN_MS) intervalo = INTERVALO_MIN_MS;
       const ultimo = recentes[recentes.length - 1];
-      // sugere se já passou ~80% do intervalo desde a última compra
-      if (agora - ultimo >= intervalo * 0.8) {
+      // dispensado ("não agora" ou entrou na lista pelo lembrete): só volta
+      // quando houver uma compra mais recente que a dispensa
+      const dispensa = Number(lembretesDispensados[k]) || 0;
+      if (dispensa && ultimo <= dispensa) return;
+      // lembra quando o intervalo já passou ou falta 1 dia
+      if (agora - ultimo >= intervalo - UM_DIA_MS) {
         // encontra nome original
         const original = (Array.isArray(boughtItems) ? boughtItems : []).find(b => String(b.nome || '').toLowerCase() === k);
-        sug.push({ nome: original ? original.nome : k, dias: Math.round((agora - ultimo) / (24 * 60 * 60 * 1000)) });
+        sug.push({ nome: original ? original.nome : k, dias: Math.round((agora - ultimo) / UM_DIA_MS), intervaloDias: Math.max(1, Math.round(intervalo / UM_DIA_MS)), ultimo: ultimo, atraso: (agora - ultimo) - intervalo });
       }
     });
+    // mais atrasado primeiro
+    sug.sort((a, b) => b.atraso - a.atraso);
     return sug.slice(0, 6);
   }
 
@@ -3070,15 +3099,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const sug = calcularSugestoes();
     if (!sug.length) { sugestoesContainer.style.display = 'none'; sugestoesContainer.innerHTML = ''; return; }
     sugestoesContainer.style.display = '';
-    sugestoesContainer.innerHTML = '<h4>💡 Sugestões (compra recorrente)</h4>' +
-      sug.map(s => '<div class="sugestao-item"><span>' + esc(s.nome) + ' <small style="color:var(--text-secondary);">(' + s.dias + ' dias)</small></span><button data-nome="' + encodeURIComponent(s.nome) + '">+ lista</button></div>').join('');
+    sugestoesContainer.innerHTML = '<h4>⏰ Hora de recomprar</h4>' +
+      sug.map(s => '<div class="sugestao-item"><span>' + (emojiDe(s.nome) || '') + ' ' + esc(s.nome) + ' <small style="color:var(--text-secondary);">última compra há ' + s.dias + (s.dias === 1 ? ' dia' : ' dias') + ' · a cada ~' + s.intervaloDias + (s.intervaloDias === 1 ? ' dia' : ' dias') + '</small></span><span class="sugestao-acoes"><button data-nome="' + encodeURIComponent(s.nome) + '" data-ultimo="' + s.ultimo + '">+ lista</button><button class="sugestao-dispensar" data-dispensar="' + encodeURIComponent(s.nome) + '" data-ultimo="' + s.ultimo + '" aria-label="Não agora">✕</button></span></div>').join('');
   }
 
   if (sugestoesContainer) {
     sugestoesContainer.addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
+      // dispensar ("não agora"): some até a próxima compra do produto
+      if (btn.dataset.dispensar) {
+        const nome = decodeURIComponent(btn.dataset.dispensar || '');
+        const ultimo = Number(btn.dataset.ultimo) || 0;
+        if (nome && ultimo) {
+          lembretesDispensados[String(nome).toLowerCase()] = ultimo;
+          salvar();
+        }
+        atualizarSugestoes();
+        return;
+      }
       const nome = decodeURIComponent(btn.dataset.nome || '');
+      if (!nome) return;
       // acha unidade no catálogo ou base
       let uni = 'un';
       const p = getAllCatalog().find(x => normalizeText(x.nome) === normalizeText(nome));
@@ -3087,6 +3128,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const existe = (Array.isArray(lista) ? lista : []).some(x => String(x.nome || '').toLowerCase() === String(nome).toLowerCase() && !x.comprado);
       if (!existe) {
         lista.push({ nome, qtd: 1, unidade: uni || 'un', categoria: (p && p.categoria) ? p.categoria : catDe(nome), comprado: false, preco: null, total: null });
+        // entrou na lista pelo lembrete: não reaparece até o próximo ciclo
+        const ultimo = Number(btn.dataset.ultimo) || 0;
+        if (ultimo) lembretesDispensados[String(nome).toLowerCase()] = ultimo;
         salvar(); render(); atualizarSugestoes();
         if (typeof showToast === 'function') showToast('✅ Adicionado: ' + nome, 'success');
       } else {

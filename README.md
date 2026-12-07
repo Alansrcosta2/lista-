@@ -20,7 +20,7 @@ PWA completo para planejar, comprar e controlar gastos no mercado. A lista funci
 - Pendências de peso (itens por kg não pesados)
 - Histórico de preços ("quanto paguei da última vez") — consulte pelo botão 📈 no modo mercado
 - Relatórios por categoria + gráfico + exportar CSV
-- Sugestões de recompra por recorrência
+- ⏰ Hora de recomprar: lembra os produtos que você compra sempre quando chega a hora (intervalo médio entre compras, a partir do histórico) — aparece na tela inicial com 1 toque para adicionar; some quando o item entra na lista, é comprado ou é dispensado (✕), e só volta no próximo ciclo. Lembrete só no seu celular, não sincroniza
 - Rollover: itens não comprados voltam na próxima compra
 - Conferência antes de sair (avisa o que faltou)
 - Orçamento com teto de gasto + alerta
