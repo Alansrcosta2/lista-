@@ -154,7 +154,7 @@ O app funciona no fluxo principal (criar lista, ir ao mercado, registrar preços
 ### A20 — Base tem 734 produtos, não 707 — e 8 nomes duplicados
 - **Evidência:** `README.md:13` ("707 produtos"); `produtos.js` tem **734 entradas, 726 nomes únicos**. Duplicados exatos (mesmo nome + categoria): Achocolatado, Amido de milho, Couve-flor, Molho de tomate, Orégano, Água sanitária (esta com unidades diferentes: `L` vs `litro`); em categorias diferentes: Maionese (Mercearia × Condimentos e Temperos), Mostarda (idem). As 6 exatas + 2 cruzadas vieram do bloco final (`produtos.js:3811-3837`), concatenado sem checagem. Quase-duplicados: `Maizena` vs `Amido de milho`, `Toddy` vs `Achocolatado`.
 - **Na prática:** o autocomplete não deduplica — "molho de tomate" aparece duas vezes, ocupando 2 dos 8 slots de sugestão. `catDe`/`unidadeDe` usam `.find` e pegam sempre a primeira ocorrência. Dois produtos com o mesmo nome compartilham o mesmo `priceHistory`.
-- **Correção:** remover as 6 duplicatas exatas e decidir a categoria canônica de Maionese/Mostarda; corrigir o README para o número real (728 após a limpeza); deduplicar no `buildAutocomplete`/`getAllCatalog` como defesa.
+- **Correção:** remover as 6 duplicatas exatas e decidir a categoria canônica de Maionese/Mostarda; corrigir o README para o número real (726 após a limpeza); deduplicar no `buildAutocomplete`/`getAllCatalog` como defesa.
 
 ### A21 — TESTING-GUIDE testa 5 recursos que não existem no código
 - **Evidência:** zero ocorrências em `main.clean.js`/`index.html`/`style.css` de: `SpeechRecognition`/🎤 (voz); `notes`/"Notas"/📝 (campo de notas); listeners `online`/`offline`, "Modo Offline", "Sincronizando..." (indicador offline); API `Notification`/🔔 (notificações — só o comentário vazio `<!-- Notificações -->` em `index.html:399`); nenhum listener `keydown` (atalhos); `QRCode`; `touchstart`/`touchend` (swipe).
@@ -530,7 +530,7 @@ O app funciona no fluxo principal (criar lista, ir ao mercado, registrar preços
 9. **C6** — ligar a unidade inteligente (D6) ou remover o código morto e as promessas.
 10. **A17+A18+M18+M25** — `parseValor` único (BR com milhar) em todos os pontos de parse + preencher edição em formato ponto + arredondar centavos.
 11. **A12** — recolocar o botão e o modal de histórico de preços (o JS já existe).
-12. **A20+A16+M24** — limpar duplicatas do catálogo, unificar unidades e categorias, corrigir o README (707 → 728).
+12. **A20+A16+M24** — limpar duplicatas do catálogo, unificar unidades e categorias, corrigir o README (707 → 726).
 13. **A19+B8** — CSV para Excel BR (`;`, decimal `,`, BOM, escape completo) + rótulos do gráfico.
 14. **A13+A14+A15+M7+M8+M9+M11+M12+M17** — UI: contraste no tema claro, Esc/backdrop nos modais, `start_url` relativo, checagem de duplicata, cores dos botões, zoom liberado, preço 0, dica de instalação iOS, tabela/alvos de toque em 360px.
 15. **M1+M4+M15+M16+B4+B5** — import: validação de schema, modo por botões, confirmação em `replace`, snapshot antes de apagar, packSize válido.

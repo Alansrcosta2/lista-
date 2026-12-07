@@ -38,7 +38,7 @@ Regras que não podem quebrar: nunca apagar dados do usuário sem confirmação 
 - [ ] **A13** — contraste dos cartões no tema claro.
 - [ ] **A14** — Esc fecha modais; backdrop em Editar e Importar.
 - [ ] **A15** — `start_url`/`scope`/`id` relativos no manifest.
-- [ ] **A16+A20** — unificar unidades do catálogo + remover as 8 duplicatas + corrigir o README (707 → 728).
+- [ ] **A16+A20** — unificar unidades do catálogo + remover as 8 duplicatas + corrigir o README (707 → 726).
 - [ ] **A17+A18+M18+M25** — `parseValor` único (BR com milhar) em todos os pontos de parse + preencher edição em formato ponto + arredondar centavos.
 - [ ] **A19** — CSV para Excel BR (`;`, decimal `,`, BOM, escape completo).
 - [ ] **A21+A22** — reescrever o TESTING-GUIDE para o app real (voz, notas, offline, notificações, atalhos, busca online não existem).
