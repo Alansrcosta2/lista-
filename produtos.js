@@ -117,13 +117,13 @@ window.produtos = [
     "nome": "Açúcar",
     "categoria": "Mercearia",
     "emoji": "🧂",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Açúcar refinado",
     "categoria": "Mercearia",
     "emoji": "🧂",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Alcatra",
@@ -183,19 +183,19 @@ window.produtos = [
     "nome": "Amendoim torrado",
     "categoria": "Mercearia",
     "emoji": "🥜",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Amendoim japonês",
     "categoria": "Mercearia",
     "emoji": "🥜",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Amendoim temperado",
     "categoria": "Mercearia",
     "emoji": "🥜",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Ameixa",
@@ -219,7 +219,7 @@ window.produtos = [
     "nome": "Arroz",
     "categoria": "Mercearia",
     "emoji": "🍚",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Arroz à grega",
@@ -243,7 +243,7 @@ window.produtos = [
     "nome": "Aveia em flocos",
     "categoria": "Mercearia",
     "emoji": "🌾",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Avelã",
@@ -321,13 +321,13 @@ window.produtos = [
     "nome": "Batata chips sabor churrasco",
     "categoria": "Mercearia",
     "emoji": "🍟",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Batata chips sabor queijo",
     "categoria": "Mercearia",
     "emoji": "🍟",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Batata doce",
@@ -339,7 +339,7 @@ window.produtos = [
     "nome": "Batata frita congelada",
     "categoria": "Congelados",
     "emoji": "🍟",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Batom",
@@ -369,79 +369,79 @@ window.produtos = [
     "nome": "Biscoito cream cracker",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito de polvilho",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito maisena",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito recheado",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito água e sal",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito amanteigado",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito integral",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito maria",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito wafer chocolate",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito wafer morango",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito recheado chocolate",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoito recheado morango",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Biscoitos sortidos",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Blush",
@@ -459,13 +459,13 @@ window.produtos = [
     "nome": "Bolacha água e sal",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Bolacha recheada",
     "categoria": "Mercearia",
     "emoji": "🍪",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Bolo de abacaxi",
@@ -849,7 +849,7 @@ window.produtos = [
     "nome": "Café em pó",
     "categoria": "Mercearia",
     "emoji": "☕",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Café solúvel",
@@ -1153,7 +1153,7 @@ window.produtos = [
   },
   {
     "nome": "Chantilly",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🍦",
     "unidade": "un"
   },
@@ -1203,7 +1203,7 @@ window.produtos = [
     "nome": "Chia",
     "categoria": "Mercearia",
     "emoji": "🌱",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Chuchu",
@@ -1227,7 +1227,7 @@ window.produtos = [
     "nome": "Coco ralado",
     "categoria": "Mercearia",
     "emoji": "🥥",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Coco verde",
@@ -1317,13 +1317,13 @@ window.produtos = [
     "nome": "Coxinha congelada",
     "categoria": "Congelados",
     "emoji": "🥟",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Cracker integral",
     "categoria": "Mercearia",
     "emoji": "🍘",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Cravo",
@@ -1345,7 +1345,7 @@ window.produtos = [
   },
   {
     "nome": "Creme de leite",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "un"
   },
@@ -1359,13 +1359,13 @@ window.produtos = [
     "nome": "Croquete",
     "categoria": "Congelados",
     "emoji": "🥔",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Croquete de carne",
     "categoria": "Congelados",
     "emoji": "🥩",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Curau pronto",
@@ -1467,7 +1467,7 @@ window.produtos = [
     "nome": "Empada congelada",
     "categoria": "Congelados",
     "emoji": "🥧",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Endívia",
@@ -1503,7 +1503,7 @@ window.produtos = [
     "nome": "Enroladinho congelado",
     "categoria": "Congelados",
     "emoji": "🌭",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Ensopadinho congelado",
@@ -1551,7 +1551,7 @@ window.produtos = [
     "nome": "Esfirra congelada",
     "categoria": "Congelados",
     "emoji": "🥟",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Esmalte",
@@ -1605,49 +1605,49 @@ window.produtos = [
     "nome": "Farinha de mandioca",
     "categoria": "Mercearia",
     "emoji": "🌿",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Farinha de milho",
     "categoria": "Mercearia",
     "emoji": "🌽",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Farinha de rosca",
     "categoria": "Mercearia",
     "emoji": "🍞",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Farinha de trigo",
     "categoria": "Mercearia",
     "emoji": "🌾",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Feijão",
     "categoria": "Mercearia",
     "emoji": "🫘",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Feijão branco",
     "categoria": "Mercearia",
     "emoji": "🫘",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Feijão carioca",
     "categoria": "Mercearia",
     "emoji": "🫘",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Feijão preto",
     "categoria": "Mercearia",
     "emoji": "🫘",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Feijão verde",
@@ -1761,13 +1761,13 @@ window.produtos = [
     "nome": "Frutas congeladas",
     "categoria": "Congelados",
     "emoji": "🍓",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Fubá",
     "categoria": "Mercearia",
     "emoji": "🌽",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Fígado de frango",
@@ -1827,7 +1827,7 @@ window.produtos = [
     "nome": "Granola",
     "categoria": "Mercearia",
     "emoji": "🥜",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Graviola",
@@ -1839,7 +1839,7 @@ window.produtos = [
     "nome": "Grão de bico",
     "categoria": "Mercearia",
     "emoji": "🫘",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Hambúrguer",
@@ -1879,25 +1879,25 @@ window.produtos = [
   },
   {
     "nome": "Iogurte de frutas",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🍓",
     "unidade": "un"
   },
   {
     "nome": "Iogurte desnatado",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "un"
   },
   {
     "nome": "Iogurte integral",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "un"
   },
   {
     "nome": "Iogurte natural",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "un"
   },
@@ -1957,55 +1957,55 @@ window.produtos = [
   },
   {
     "nome": "Leite",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "L"
   },
   {
     "nome": "Leite condensado",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "un"
   },
   {
     "nome": "Leite de amêndoas",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "L"
   },
   {
     "nome": "Leite de soja",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "L"
   },
   {
     "nome": "Leite desnatado",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "L"
   },
   {
     "nome": "Leite em pó",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "un"
   },
   {
     "nome": "Leite integral",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "L"
   },
   {
     "nome": "Leite sem lactose",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "L"
   },
   {
     "nome": "Leite UHT",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "L"
   },
@@ -2025,7 +2025,7 @@ window.produtos = [
     "nome": "Lentilha",
     "categoria": "Mercearia",
     "emoji": "🫘",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Lichia",
@@ -2151,7 +2151,7 @@ window.produtos = [
     "nome": "Linhaça",
     "categoria": "Mercearia",
     "emoji": "🌱",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Loção pós-barba",
@@ -2187,7 +2187,7 @@ window.produtos = [
     "nome": "Macarrão espaguete",
     "categoria": "Mercearia",
     "emoji": "🍝",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Macarrão instantâneo",
@@ -2199,19 +2199,13 @@ window.produtos = [
     "nome": "Macarrão ninho",
     "categoria": "Mercearia",
     "emoji": "🍝",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Macarrão parafuso",
     "categoria": "Mercearia",
     "emoji": "🍝",
-    "unidade": "pct"
-  },
-  {
-    "nome": "Maionese",
-    "categoria": "Mercearia",
-    "emoji": "🥚",
-    "unidade": "un"
+    "unidade": "pacote"
   },
   {
     "nome": "Mamão",
@@ -2245,7 +2239,7 @@ window.produtos = [
   },
   {
     "nome": "Manteiga",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🧈",
     "unidade": "un"
   },
@@ -2257,7 +2251,7 @@ window.produtos = [
   },
   {
     "nome": "Margarina",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🧈",
     "unidade": "un"
   },
@@ -2313,19 +2307,19 @@ window.produtos = [
     "nome": "Milho de pipoca",
     "categoria": "Mercearia",
     "emoji": "🍿",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Milho para canjica",
     "categoria": "Mercearia",
     "emoji": "🌽",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Milho e ervilha congelados",
     "categoria": "Congelados",
     "emoji": "🌽",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Milho enlatado",
@@ -2376,12 +2370,6 @@ window.produtos = [
     "unidade": "kg"
   },
   {
-    "nome": "Mostarda",
-    "categoria": "Mercearia",
-    "emoji": "🌭",
-    "unidade": "un"
-  },
-  {
     "nome": "Mussarela",
     "categoria": "Frios e Laticínios",
     "emoji": "🧀",
@@ -2407,7 +2395,7 @@ window.produtos = [
   },
   {
     "nome": "Nata",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "un"
   },
@@ -2437,7 +2425,7 @@ window.produtos = [
   },
   {
     "nome": "Ninho",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🥛",
     "unidade": "un"
   },
@@ -2505,7 +2493,7 @@ window.produtos = [
     "nome": "Pano multiuso",
     "categoria": "Limpeza",
     "emoji": "🧽",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Papel higiênico",
@@ -2529,7 +2517,7 @@ window.produtos = [
     "nome": "Pastel congelado",
     "categoria": "Congelados",
     "emoji": "🥟",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Peito de frango",
@@ -2613,25 +2601,25 @@ window.produtos = [
     "nome": "Pipoca micro-ondas manteiga",
     "categoria": "Mercearia",
     "emoji": "🍿",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Pipoca micro-ondas natural",
     "categoria": "Mercearia",
     "emoji": "🍿",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Pipoca doce caramelizada",
     "categoria": "Mercearia",
     "emoji": "🍿",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Pipoca salgada pronta",
     "categoria": "Mercearia",
     "emoji": "🍿",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Pimenta",
@@ -2667,7 +2655,7 @@ window.produtos = [
     "nome": "Pipoquinha gourmet",
     "categoria": "Mercearia",
     "emoji": "🍿",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Pizza congelada",
@@ -2685,19 +2673,19 @@ window.produtos = [
     "nome": "Salgadinho de milho",
     "categoria": "Mercearia",
     "emoji": "🌽",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Salgadinho sabor queijo",
     "categoria": "Mercearia",
     "emoji": "🧀",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Polvilho",
     "categoria": "Mercearia",
     "emoji": "🥣",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Prato feito congelado",
@@ -2817,7 +2805,7 @@ window.produtos = [
     "nome": "Pão de queijo congelado",
     "categoria": "Congelados",
     "emoji": "🧀",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Pão doce",
@@ -2973,7 +2961,7 @@ window.produtos = [
     "nome": "Quinoa",
     "categoria": "Mercearia",
     "emoji": "🌾",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Rabanete",
@@ -2985,7 +2973,7 @@ window.produtos = [
     "nome": "Ração para animais",
     "categoria": "Pet Shop",
     "emoji": "🐾",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Refrigerante cola",
@@ -3061,13 +3049,13 @@ window.produtos = [
   },
   {
     "nome": "Requeijão",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🧀",
     "unidade": "un"
   },
   {
     "nome": "Requeijão cremoso",
-    "categoria": "Laticínios",
+    "categoria": "Frios e Laticínios",
     "emoji": "🧀",
     "unidade": "un"
   },
@@ -3075,7 +3063,7 @@ window.produtos = [
     "nome": "Rissole de queijo",
     "categoria": "Congelados",
     "emoji": "🧀",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Rodo",
@@ -3195,7 +3183,7 @@ window.produtos = [
     "nome": "Sal",
     "categoria": "Mercearia",
     "emoji": "🧂",
-    "unidade": "pct"
+    "unidade": "pacote"
   },
   {
     "nome": "Salame",
@@ -3808,23 +3796,18 @@ window.produtos = [
   { "nome": "Amstel 600ml Garrafa", "categoria": "Bebidas", "emoji": "🍺", "unidade": "un" },
   { "nome": "Amstel Pack 6 Latas 350ml", "categoria": "Bebidas", "emoji": "🍺", "unidade": "pack" },
   { "nome": "Amstel Pack 12 Latas 350ml", "categoria": "Bebidas", "emoji": "🍺", "unidade": "pack" },
-  { "nome": "Couve-flor", "categoria": "Hortifruti", "emoji": "🥦", "unidade": "un" },
   { "nome": "Mandioquinha", "categoria": "Hortifruti", "emoji": "🥔", "unidade": "kg" },
   { "nome": "Xarope de groselha", "categoria": "Mercearia", "emoji": "🧃", "unidade": "un" },
-  { "nome": "Óleo de soja", "categoria": "Mercearia", "emoji": "🛢️", "unidade": "litro" },
+  { "nome": "Óleo de soja", "categoria": "Mercearia", "emoji": "🛢️", "unidade": "L" },
   { "nome": "Óleo de soja 900ml", "categoria": "Mercearia", "emoji": "🛢️", "unidade": "un" },
-  { "nome": "Óleo de milho", "categoria": "Mercearia", "emoji": "🛢️", "unidade": "litro" },
-  { "nome": "Óleo de girassol", "categoria": "Mercearia", "emoji": "🛢️", "unidade": "litro" },
+  { "nome": "Óleo de milho", "categoria": "Mercearia", "emoji": "🛢️", "unidade": "L" },
+  { "nome": "Óleo de girassol", "categoria": "Mercearia", "emoji": "🛢️", "unidade": "L" },
   { "nome": "Extrato de tomate", "categoria": "Mercearia", "emoji": "🍅", "unidade": "un" },
-  { "nome": "Molho de tomate", "categoria": "Mercearia", "emoji": "🍅", "unidade": "un" },
   { "nome": "Massa penne", "categoria": "Mercearia", "emoji": "🍝", "unidade": "pacote" },
   { "nome": "Farofa", "categoria": "Mercearia", "emoji": "🌾", "unidade": "pacote" },
   { "nome": "Maizena", "categoria": "Mercearia", "emoji": "🌾", "unidade": "un" },
-  { "nome": "Amido de milho", "categoria": "Mercearia", "emoji": "🌾", "unidade": "un" },
   { "nome": "Toddy", "categoria": "Mercearia", "emoji": "🍫", "unidade": "un" },
-  { "nome": "Achocolatado", "categoria": "Mercearia", "emoji": "🍫", "unidade": "un" },
-  { "nome": "Cloro", "categoria": "Limpeza", "emoji": "🧹", "unidade": "litro" },
-  { "nome": "Água sanitária", "categoria": "Limpeza", "emoji": "🧹", "unidade": "litro" },
+  { "nome": "Cloro", "categoria": "Limpeza", "emoji": "🧹", "unidade": "L" },
   { "nome": "Guardanapo", "categoria": "Higiene Pessoal", "emoji": "🧻", "unidade": "pacote" },
   { "nome": "Nuggets", "categoria": "Congelados", "emoji": "🍗", "unidade": "pacote" },
   { "nome": "Bombom", "categoria": "Sobremesas", "emoji": "🍫", "unidade": "un" },
@@ -3834,5 +3817,4 @@ window.produtos = [
   { "nome": "Maionese", "categoria": "Condimentos e Temperos", "emoji": "🥚", "unidade": "un" },
   { "nome": "Sazon", "categoria": "Condimentos e Temperos", "emoji": "🌶️", "unidade": "un" },
   { "nome": "Louro", "categoria": "Condimentos e Temperos", "emoji": "🌿", "unidade": "un" },
-  { "nome": "Orégano", "categoria": "Condimentos e Temperos", "emoji": "🌿", "unidade": "un" }
   ];

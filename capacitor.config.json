@@ -2,7 +2,6 @@
   "appId": "com.lista.mercado",
   "appName": "Lista +",
   "webDir": "dist",
-  "bundledWebRuntime": false,
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 0,

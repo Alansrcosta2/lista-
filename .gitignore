@@ -1,4 +1,4 @@
-﻿# 🔒 PRIVADO - Arquivos que NÃO sobem
+# 🔒 PRIVADO - Arquivos que NÃO sobem
 .env
 .env.*
 node_modules/
@@ -6,6 +6,9 @@ android/
 ios/
 dist/
 build/
+.npm-cache/
+*.apk
+*.aab
 *.log
 .vscode/
 .idea/

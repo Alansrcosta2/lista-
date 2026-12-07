@@ -1,7 +1,10 @@
-var CACHE_NAME = 'lista-mercado-cache-v16';
+var CACHE_NAME = 'lista-mercado-cache-v17';
 var ASSETS = [
   './',
   './index.html',
+  './main.clean.js',
+  './produtos.js',
+  './style.css',
   './manifest.json',
   './icons/icon.png',
   './icons/icon-192.png',
@@ -43,14 +46,24 @@ self.addEventListener('fetch', function(event) {
   // Skip caching for non-HTTP requests (like chrome-extension)
   if (!request.url.startsWith('http')) return;
 
+  // Network-only (sem cache) para a API do Supabase e o CDN do SDK:
+  // o pull do sync nao pode ser servido do cache (lista desatualizada)
+  // e o SDK nao pode ficar congelado na versao cacheada.
+  if (request.url.indexOf('.supabase.co') !== -1 || request.url.indexOf('cdn.jsdelivr.net') !== -1) {
+    return;
+  }
+
   // Network first for HTML, cache first for others
   var accept = request.headers.get('accept');
   if (accept && accept.indexOf('text/html') !== -1) {
     event.respondWith(
       fetch(request)
         .then(function(response) {
-          var copy = response.clone();
-          caches.open(CACHE_NAME).then(function(cache) { cache.put(request, copy); });
+          // nao guarda respostas de erro (404, 500...) no cache
+          if (response && response.ok) {
+            var copy = response.clone();
+            caches.open(CACHE_NAME).then(function(cache) { cache.put(request, copy); });
+          }
           return response;
         })
         .catch(function() {
