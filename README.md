@@ -26,7 +26,7 @@ PWA completo para planejar, comprar e controlar gastos no mercado. A lista funci
 - Orçamento com teto de gasto + alerta
 - Sincronização em tempo real (código de 8 caracteres) — sincroniza a lista ativa; comprados, histórico de preços e despensa ficam locais
 - Lembrete de backup a cada 7 dias (download manual) — backup completo: lista, comprados, preços, despensa, listas salvas, orçamento e mais — + exportar/importar
-- Despensa (estoque de casa, com aviso quando está acabando)
+- Despensa (estoque de casa, com aviso quando está acabando e controle de validade: registra a data, ordena pelo vencimento e avisa o que vence em até 7 dias ou já venceu — só no seu celular, não sincroniza)
 - Lojas próximas / Mapas (supermercados próximos, abre o Google Maps)
 - Fotos de produto (tirar foto no botão ✏️ de editar)
 - Modo rápido (vários itens de uma vez, um por linha)

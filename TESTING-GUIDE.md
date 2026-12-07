@@ -49,7 +49,7 @@ Versão do app: **1.0.0** (ver `package.json`).
 
 ## 🔍 Teste Completo (15 minutos)
 
-### Fluxos principais (19)
+### Fluxos principais (20)
 
 #### 1. Pendências de peso
 - [ ] Adicionar produto "Banana" com unidade "kg"
@@ -151,6 +151,8 @@ Versão do app: **1.0.0** (ver `package.json`).
 - [ ] ✅ O item deve aparecer no estoque de casa
 - [ ] Usar os botões − / + para ajustar a quantidade
 - [ ] ✅ A quantidade deve mudar e o aviso de "acabando" aparece quando o estoque fica baixo
+- [ ] Adicionar um item informando a validade (campo de data)
+- [ ] ✅ A validade deve aparecer no item e os itens devem ficar ordenados pela validade mais próxima (ver item 20)
 
 #### 15. Sincronização em tempo real (precisa de 2 celulares + internet)
 - [ ] Num celular, clicar em "🔗 Conectar casal" (botão no formulário de planejamento, **não** no menu ⋯) → "Gerar código"
@@ -201,6 +203,32 @@ localStorage.setItem('boughtItems_v3', JSON.stringify([
 - [ ] ✅ O lembrete some e não volta até a próxima compra
 - [ ] ⚠️ Produto comprado só 1 vez, ou com intervalo menor que 3 dias, nunca aparece no lembrete
 - [ ] ⚠️ O lembrete é só no seu celular: não sincroniza para o outro celular (só a lista ativa sincroniza — ver item 15)
+
+#### 20. Validade da despensa
+A validade é opcional: item sem data continua funcionando como antes. Para testar sem esperar dias, semeie a despensa no console (F12) — exporte seus dados antes (item 3) para não perder a despensa real:
+```javascript
+const agora = Date.now(), dia = 86400000;
+const iso = (d) => new Date(agora + d*dia).toISOString().slice(0, 10);
+localStorage.setItem('despensa_v1', JSON.stringify([
+  { nome: 'Leite', qtd: 1, unidade: 'un', min: 1, validade: iso(-2) },
+  { nome: 'Iogurte', qtd: 2, unidade: 'un', min: 1, validade: iso(3) },
+  { nome: 'Arroz', qtd: 5, unidade: 'un', min: 1, validade: iso(30) },
+  { nome: 'Feijão', qtd: 2, unidade: 'un', min: 1, validade: null }
+]));
+```
+- [ ] Recarregar a página e abrir a "📦 Despensa"
+- [ ] ✅ Deve aparecer o selo "⏰ Vencendo: 1 vencido · 1 vence em até 7 dias" no topo
+- [ ] ✅ Ordem: Leite, Iogurte, Arroz, Feijão (validade mais próxima primeiro; sem validade por último)
+- [ ] ✅ Leite em vermelho: "⛔ vencido há 2 dias" · Iogurte em laranja: "⏰ vence em 3 dias" · Arroz discreto: "validade dd/mm/aaaa" · Feijão sem texto de validade
+- [ ] Tocar no 📅 do Arroz e digitar uma data daqui a 2 dias
+- [ ] ✅ O Arroz sobe para o topo do selo de vencendo
+- [ ] Tocar no 📅 do Leite e deixar vazio
+- [ ] ✅ A validade do Leite some e ele desce para o fim da lista
+- [ ] Adicionar um item novo informando a validade no campo de data
+- [ ] ✅ O item entra já com a validade registrada
+- [ ] Exportar os dados (item 3) e importar de volta (item 16)
+- [ ] ✅ As validades devem ser mantidas
+- [ ] ⚠️ A validade é só no seu celular: não sincroniza para o outro celular (só a lista ativa sincroniza — ver item 15)
 
 ---
 
@@ -255,11 +283,11 @@ Se tiver Android/iOS:
 
 ## 🎯 Resultado Esperado
 
-**Tudo funcionando**: 25/25 ✅ (6 do teste rápido + 19 do teste completo)
+**Tudo funcionando**: 26/26 ✅ (6 do teste rápido + 20 do teste completo)
 **Alguns problemas**: Anote quais falharam
 **Muitos erros**: Verifique console do navegador
 
-> Os itens 15 (sincronização) e 18 (mapas) só podem ser testados com 2 celulares e com localização permitida, respectivamente. Se não der para testá-los agora, o resultado é "23/23 ✅ + 2 pendentes de teste".
+> Os itens 15 (sincronização) e 18 (mapas) só podem ser testados com 2 celulares e com localização permitida, respectivamente. Se não der para testá-los agora, o resultado é "24/24 ✅ + 2 pendentes de teste".
 
 ---
 
@@ -287,6 +315,7 @@ Se tiver Android/iOS:
 [ ] 📲 Botão de instalar aparece (Android, quando oferecido)
 [ ] 📦 Despensa, ⚡ Modo rápido e 🔁 Repetir última compra estão no menu/tela
 [ ] ⏰ Seção "Hora de recomprar" aparece quando um produto está na hora (ver item 19)
+[ ] 📅 Despensa mostra a validade e o selo de vencendo (ver item 20)
 ```
 
 **Tempo estimado**: 15-20 minutos para teste completo

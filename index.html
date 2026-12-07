@@ -141,7 +141,7 @@
                 <div>1) Ir para Mercado • 2) Toque no item (nome+qtd preenchem) • 3) Digite o preço • 4) Marcar como Comprado</div>
                 <div>O total e o histórico são atualizados automaticamente. Botões "Todos/Por kg/Pendências" filtram a lista.</div>
                 <h4 style="margin-top:10px;">3. Despensa (estoque de casa)</h4>
-                <div>Menu ⋯ não — use o botão 📦 Despensa na tela. Adicione itens com quantidade mínima. Ao comprar, o estoque baixa e avisa quando está acabando.</div>
+                <div>Menu ⋯ não — use o botão 📦 Despensa na tela. Adicione itens com quantidade mínima e validade (opcional). Ao comprar, o estoque baixa e avisa quando está acabando; itens vencendo em até 7 dias ou vencidos aparecem no topo.</div>
                 <h4 style="margin-top:10px;">4. Sincronizar com a esposa</h4>
                 <div>Menu ⋯ → 🔗 Conectar casal → um gera um código de 8 caracteres, o outro digita. Lista compartilhada em tempo real (só a lista ativa sincroniza).</div>
                 <h4 style="margin-top:10px;">5. Backup</h4>
@@ -532,11 +532,12 @@
         <div class="modal-content">
             <button class="modal-close" id="fechar-despensa" aria-label="Fechar">&times;</button>
             <h2>📦 Despensa (estoque de casa)</h2>
-            <p style="color:var(--text-secondary); font-size:0.85rem; margin:6px 0;">Controle o que tem em casa. Quando o estoque estiver baixo, aviso para comprar.</p>
-            <div style="display:flex; gap:8px; margin:10px 0;">
+            <p style="color:var(--text-secondary); font-size:0.85rem; margin:6px 0;">Controle o que tem em casa. Quando o estoque estiver baixo, aviso para comprar. Registre a validade (opcional) e veja o que está vencendo — o botão 📅 de cada item edita a data.</p>
+            <div style="display:flex; gap:8px; margin:10px 0; flex-wrap:wrap;">
                 <input type="text" id="desp-nome" placeholder="Item (ex: arroz)" style="flex:1; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
                 <input type="number" id="desp-qtd" placeholder="Qtd" min="0" step="0.1" style="width:70px; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
                 <input type="number" id="desp-min" placeholder="Mín." min="0" step="1" value="1" title="Quantidade mínima para avisar que está acabando" style="width:60px; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
+                <input type="date" id="desp-validade" title="Validade (opcional)" style="padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
                 <button id="desp-add" class="config-btn" style="background:var(--primary-color, #6366f1); color:#fff; border:none; min-width:120px;">+</button>
             </div>
             <div id="desp-lista" class="modal-body" style="max-height:50vh; overflow:auto;"></div>

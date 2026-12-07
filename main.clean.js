@@ -3500,8 +3500,46 @@ document.addEventListener('DOMContentLoaded', () => {
   const despLista = document.getElementById('desp-lista');
   const tbDespensa = document.getElementById('tb-despensa');
 
+  // ===== Validade da despensa =====
+  // Validade guardada como 'AAAA-MM-DD' no item (ou null = sem validade).
+  // Só local: a despensa não sincroniza (ver modal de sync) — a validade viaja
+  // no backup completo / exportar-importar dentro de despensa_v1.
+  function normalizarValidade(v) {
+    if (typeof v !== 'string') return null;
+    const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    if (d.getFullYear() !== +m[1] || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) return null;
+    return m[1] + '-' + m[2] + '-' + m[3];
+  }
+  function diasParaValidade(iso) {
+    const v = normalizarValidade(iso);
+    if (!v) return null;
+    const p = v.split('-').map(Number);
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    return Math.round((new Date(p[0], p[1] - 1, p[2]) - hoje) / 86400000);
+  }
+  function formatarValidade(iso) {
+    const v = normalizarValidade(iso);
+    if (!v) return '';
+    const p = v.split('-');
+    return p[2] + '/' + p[1] + '/' + p[0];
+  }
+  function statusValidade(it) {
+    const dias = diasParaValidade(it.validade);
+    if (dias === null) return null;
+    if (dias < 0) return { tipo: 'vencido', texto: '⛔ vencido há ' + (-dias) + (dias === -1 ? ' dia' : ' dias') };
+    if (dias === 0) return { tipo: 'vencendo', texto: '⏰ vence hoje' };
+    if (dias <= 7) return { tipo: 'vencendo', texto: '⏰ vence em ' + dias + (dias === 1 ? ' dia' : ' dias') };
+    return { tipo: 'ok', texto: 'validade ' + formatarValidade(it.validade) };
+  }
+
   function salvarDespensa() {
-    try { localStorage.setItem('despensa_v1', JSON.stringify(despensa)); } catch (_) { }
+    try {
+      // normaliza a validade antes de persistir (valor inválido vira null)
+      despensa.forEach(it => { it.validade = normalizarValidade(it.validade); });
+      localStorage.setItem('despensa_v1', JSON.stringify(despensa));
+    } catch (_) { }
   }
 
   function renderDespensa() {
@@ -3510,13 +3548,35 @@ document.addEventListener('DOMContentLoaded', () => {
       despLista.innerHTML = '<em>Despensa vazia. Adicione itens acima.</em>';
       return;
     }
-    despLista.innerHTML = despensa.map((it, i) => {
+    // ordena pela validade mais próxima; sem validade vai para o fim
+    const ordem = despensa.map((it, i) => ({ it, i })).sort((a, b) => {
+      const da = diasParaValidade(a.it.validade), db = diasParaValidade(b.it.validade);
+      if (da === null && db === null) return a.i - b.i;
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return da - db || a.i - b.i;
+    });
+    const nVencidos = ordem.filter(e => { const d = diasParaValidade(e.it.validade); return d !== null && d < 0; }).length;
+    const nVencendo = ordem.filter(e => { const d = diasParaValidade(e.it.validade); return d !== null && d >= 0 && d <= 7; }).length;
+    let banner = '';
+    if (nVencidos || nVencendo) {
+      banner = '<div class="desp-vencendo-banner">⏰ Vencendo: ' +
+        (nVencidos ? nVencidos + ' vencido' + (nVencidos > 1 ? 's' : '') : '') +
+        (nVencidos && nVencendo ? ' · ' : '') +
+        (nVencendo ? nVencendo + ' vence' + (nVencendo > 1 ? 'm' : '') + ' em até 7 dias' : '') +
+        '</div>';
+    }
+    despLista.innerHTML = banner + ordem.map(e => {
+      const it = e.it, i = e.i;
       const baixo = (it.qtd || 0) <= (it.min || 0);
+      const st = statusValidade(it);
+      const valHtml = st ? ' <span class="desp-validade desp-validade-' + st.tipo + '">' + esc(st.texto) + '</span>' : '';
       return '<div class="sugestao-item" style="flex-wrap:wrap;">' +
-        '<span>' + (emojiDe(it.nome) || '📦') + ' ' + esc(it.nome) + ' <small style="color:var(--text-secondary);">(' + (it.qtd || 0) + ' ' + (it.unidade || 'un') + (it.min ? ', mín ' + it.min : '') + ')</small>' + (baixo ? ' <strong style="color:#ef4444;">⚠️ baixo</strong>' : '') + '</span>' +
-        '<div style="display:flex; gap:4px;">' +
+        '<span>' + (emojiDe(it.nome) || '📦') + ' ' + esc(it.nome) + ' <small style="color:var(--text-secondary);">(' + (it.qtd || 0) + ' ' + (it.unidade || 'un') + (it.min ? ', mín ' + it.min : '') + ')</small>' + (baixo ? ' <strong style="color:#ef4444;">⚠️ baixo</strong>' : '') + valHtml + '</span>' +
+        '<div style="display:flex; gap:4px; flex-wrap:wrap;">' +
           '<button data-i="' + i + '" data-act="menos" class="config-btn" style="padding:8px 12px; min-height:40px;">−</button>' +
           '<button data-i="' + i + '" data-act="mais" class="config-btn" style="padding:8px 12px; min-height:40px;">+</button>' +
+          '<button data-i="' + i + '" data-act="validade" class="config-btn" title="Definir validade" style="padding:8px 12px; min-height:40px;">📅</button>' +
           (baixo ? '<button data-i="' + i + '" data-act="comprar" class="config-btn" style="padding:8px 12px; min-height:40px; background:var(--primary-color); color:#fff; border:none;">Comprar</button>' : '') +
           '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:8px 12px; min-height:40px;">🗑️</button>' +
         '</div>' +
@@ -3534,6 +3594,20 @@ document.addEventListener('DOMContentLoaded', () => {
       if (act === 'menos') { despensa[i].qtd = Math.max(0, (despensa[i].qtd || 0) - 1); salvarDespensa(); renderDespensa(); }
       else if (act === 'mais') { despensa[i].qtd = (despensa[i].qtd || 0) + 1; salvarDespensa(); renderDespensa(); }
       else if (act === 'rem') { if (confirm('Remover ' + despensa[i].nome + ' da despensa?')) { despensa.splice(i, 1); salvarDespensa(); renderDespensa(); } }
+      else if (act === 'validade') {
+        const it = despensa[i];
+        const resp = prompt('Validade de ' + it.nome + ' (DD/MM/AAAA).\nDeixe vazio para limpar:', formatarValidade(it.validade));
+        if (resp === null) return;
+        const r = resp.trim();
+        if (!r) { it.validade = null; }
+        else {
+          const m = r.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+          const norm = normalizarValidade(m ? m[3] + '-' + m[2] + '-' + m[1] : r);
+          if (!norm) { if (typeof showToast === 'function') showToast('Data inválida. Use DD/MM/AAAA.', 'error'); return; }
+          it.validade = norm;
+        }
+        salvarDespensa(); renderDespensa();
+      }
       else if (act === 'comprar') {
         const it = despensa[i];
         const existe = (Array.isArray(lista) ? lista : []).some(x => String(x.nome || '').toLowerCase() === String(it.nome || '').toLowerCase() && !x.comprado);
@@ -3557,11 +3631,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!nome) { if (typeof showToast === 'function') showToast('Informe o nome do item.', 'warning'); return; }
       const existe = despensa.some(x => String(x.nome || '').toLowerCase() === nome.toLowerCase());
       if (existe) { if (typeof showToast === 'function') showToast('Já está na despensa.', 'info'); return; }
-      despensa.push({ nome, qtd, unidade: 'un', min: (Number.isFinite(minV) && minV >= 0) ? minV : 1 });
+      const despValEl = document.getElementById('desp-validade');
+      const validade = despValEl ? normalizarValidade(despValEl.value) : null;
+      despensa.push({ nome, qtd, unidade: 'un', min: (Number.isFinite(minV) && minV >= 0) ? minV : 1, validade });
       salvarDespensa(); renderDespensa();
       if (despNome) despNome.value = '';
       if (despQtd) despQtd.value = '';
       if (despMinEl) despMinEl.value = '1';
+      if (despValEl) despValEl.value = '';
       if (typeof showToast === 'function') showToast('📦 Adicionado à despensa: ' + nome, 'success');
     });
   }
