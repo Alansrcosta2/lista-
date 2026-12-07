@@ -2,7 +2,7 @@ function updateAppHeight() {
   try {
     const viewport = document.querySelector('meta[name="viewport"]');
     if (viewport) {
-      viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+      viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
     }
     const appHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     document.documentElement.style.setProperty('--app-height', appHeight + 'px');
@@ -22,6 +22,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ===== STATE =====
+  // A8: chaves cujo JSON estava corrompido na leitura (valor bruto preservado em quarentena)
+  const chavesQuarentena = {};
+  // A9: gravação defensiva — avisa o usuário quando o armazenamento estoura
+  const setItemSeguro = (chave, valor) => {
+    try { localStorage.setItem(chave, valor); return true; }
+    catch (e) {
+      try { if (typeof window.showToast === 'function') window.showToast('⚠️ Armazenamento cheio — não foi possível salvar. Faça um backup e libere espaço.', 'error'); } catch (_) {}
+      console.error('[storage] setItem falhou', chave, e && e.message ? e.message : e);
+      return false;
+    }
+  };
   // leitura tolerante a dados corrompidos no localStorage
   const lerJSON = (chave, padrao) => {
     try {
@@ -29,7 +40,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!raw) return padrao;
       const valor = JSON.parse(raw);
       return valor == null ? padrao : valor;
-    } catch (_) { return padrao; }
+    } catch (_) {
+      // A8: preserva o valor bruto numa chave de quarentena em vez de perdê-lo em silêncio
+      try {
+        const raw = localStorage.getItem(chave) || '';
+        const qkey = chave + '_corrompido_' + new Date().toISOString().replace(/[:.]/g, '-');
+        localStorage.setItem(qkey, raw);
+        chavesQuarentena[chave] = qkey;
+      } catch (_) {}
+      return padrao;
+    }
   };
   let lista = lerJSON('shoppingList_v3', []);
   if (!Array.isArray(lista)) lista = [];
@@ -267,7 +287,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const applyTheme = (t) => {
     document.body.dataset.theme = t;
-    localStorage.setItem('theme_v3', t);
+    setItemSeguro('theme_v3', t);
     updateThemeIcon(t);
   };
   applyTheme(localStorage.getItem('theme_v3') || document.body.dataset.theme || 'light');
@@ -300,8 +320,14 @@ document.addEventListener('DOMContentLoaded', () => {
   if (els.onboardingNext) els.onboardingNext.addEventListener('click', closeOnboarding);
   if (els.modalOnboarding) window.addEventListener('click', (e) => { if (e.target === els.modalOnboarding) closeOnboarding(); });
 
-  // Show onboarding after splash
-  setTimeout(showOnboarding, 2500);
+  // B7: onboarding só depois de esconder a splash (não por baixo dela)
+  const tentarOnboarding = () => {
+    const splashEl = document.getElementById('splash');
+    const splashSumiu = !splashEl || splashEl.style.display === 'none' || splashEl.classList.contains('hide');
+    if (splashSumiu) showOnboarding();
+    else setTimeout(tentarOnboarding, 500);
+  };
+  setTimeout(tentarOnboarding, 2500);
 
   // ===== MAPS INTEGRATION =====
   // Haversine formula to calculate distance
@@ -523,8 +549,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!els.valorMercado) return;
     const u = (item && item.unidade ? item.unidade : '').toLowerCase();
     const isKg = (u === 'kg') || !!(els.compraKg && els.compraKg.checked);
-    els.valorMercado.placeholder = isKg ? 'Valor do kg (R$)' : 'Valor Unitário (R$)';
-    els.valorMercado.setAttribute('aria-label', isKg ? 'Valor do kg em reais' : 'Valor unitário em reais');
+    els.valorMercado.placeholder = isKg ? 'Valor do kg (R$)' : (u === 'pente' ? 'Valor do pente (R$)' : (u === 'pack' ? 'Valor do pack (R$)' : 'Valor Unitário (R$)'));
+    els.valorMercado.setAttribute('aria-label', isKg ? 'Valor do kg em reais' : (u === 'pente' ? 'Valor do pente em reais' : (u === 'pack' ? 'Valor do pack em reais' : 'Valor unitário em reais')));
     if (els.pesoMercado) {
       els.pesoMercado.style.display = isKg ? '' : 'none';
       if (!isKg) els.pesoMercado.value = '';
@@ -544,7 +570,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const lastSize = last && last.packSize ? Number(last.packSize) : (u === 'pente' ? 30 : 6);
         packInput.style.display = '';
         packInput.value = String(lastSize);
-        packInput.placeholder = u === 'pente' ? 'Ovos por pente' : 'Unid. por pack';
+        packInput.placeholder = u === 'pente' ? 'Ovos por pente (preço por pente)' : 'Unid. por pack (preço por pack)';
       } else {
         packInput.style.display = 'none';
         packInput.value = '';
@@ -687,19 +713,21 @@ document.addEventListener('DOMContentLoaded', () => {
       const linhas = (txt ? txt.value : '').split('\n').map(x => x.trim()).filter(Boolean);
       let add = 0;
       linhas.forEach(linha => {
-        const m = linha.match(/^(.+?)\s+(\d+[.,]?\d*)\s*(kg|g|l|ml|pacote|un|duzia|pente)?\s*$/i);
+        const m = linha.match(/^(.+?)\s+([\d.,]+)\s*(kg|g|l|ml|pacote|pack|un|duzia|pente)?\s*$/i);
         let nome = linha;
         let qtd = 1;
         let uni = 'un';
         if (m) {
           nome = m[1].trim();
-          qtd = parseFloat(m[2].replace(',', '.')) || 1;
+          qtd = parseValorBR(m[2]) || 1;
           if (m[3]) {
             const u = m[3].toLowerCase();
             if (u === 'kg') uni = 'kg';
-            else if (u === 'g') uni = 'un';
-            else if (u === 'l' || u === 'ml') uni = 'litro';
+            else if (u === 'g') { uni = 'kg'; qtd = qtd / 1000; } // M25: gramas viram kg
+            else if (u === 'ml') { uni = 'L'; qtd = qtd / 1000; } // M25: ml viram litros
+            else if (u === 'l') uni = 'L';
             else if (u === 'pacote') uni = 'pacote';
+            else if (u === 'pack') uni = 'pack';
             else if (u === 'duzia') uni = 'duzia';
             else if (u === 'pente') uni = 'pente';
           }
@@ -769,7 +797,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   if (els.limparBanco) {
     els.limparBanco.addEventListener('click', () => {
-      if (!confirm('Apagar TODOS os dados locais (listas, comprados, histórico, tema, produtos locais)? Isso não pode ser desfeito.')) return;
+      if (!confirm('Apagar TODOS os dados locais (listas, comprados, histórico, tema, produtos locais)? Isso desconecta a sincronização com o outro celular e não pode ser desfeito.')) return;
       // Clear all localStorage keys
       localStorage.clear();
       // Reset in-memory data
@@ -809,20 +837,72 @@ document.addEventListener('DOMContentLoaded', () => {
   let barcodeMap = lerJSON('barcodeMap_v1', {});
   if (!barcodeMap || typeof barcodeMap !== 'object') barcodeMap = {};
 
+  // A9: poda de boughtItems com mais de 12 meses (com export prévio para chave local)
+  (function podarBoughtItemsAntigos() {
+    try {
+      const limite = Date.now() - 365 * 24 * 60 * 60 * 1000;
+      const ehAntigo = (it) => it && it.date && isFinite(new Date(it.date).getTime()) && new Date(it.date).getTime() < limite;
+      const antigos = boughtItems.filter(ehAntigo);
+      if (!antigos.length) return;
+      try { localStorage.setItem('boughtItems_podados_' + new Date().toISOString().slice(0, 10), JSON.stringify(antigos)); } catch (_) {}
+      boughtItems = boughtItems.filter(it => !ehAntigo(it));
+      window.__boughtPodados = antigos.length;
+    } catch (_) {}
+  })();
+
   /**
    * Save all data to localStorage
    */
   const salvar = () => {
-    localStorage.setItem('shoppingList_v3', JSON.stringify(lista));
-    localStorage.setItem('boughtItems_v3', JSON.stringify(boughtItems));
-    localStorage.setItem('priceHistory_v3', JSON.stringify(priceHistory));
-    localStorage.setItem('suggestedProducts_v1', JSON.stringify(suggestedProducts));
-    localStorage.setItem('localProducts_v1', JSON.stringify(localProducts));
-    localStorage.setItem('avgWeightPerPiece_v1', JSON.stringify(avgWeightPerPiece));
-    localStorage.setItem('aisles_v1', JSON.stringify(aisles));
-    localStorage.setItem('barcodeMap_v1', JSON.stringify(barcodeMap));
+    // A9: cada chave é gravada com try/catch próprio (quota estourada não interrompe
+    // a ação no meio nem deixa as chaves inconsistentes sem aviso); A8: chave em
+    // quarentena nunca é sobrescrita pelo padrão vazio.
+    const gravar = (chave, valor, estaVazio) => {
+      if (chavesQuarentena[chave] && estaVazio) return;
+      setItemSeguro(chave, JSON.stringify(valor));
+    };
+    gravar('shoppingList_v3', lista, lista.length === 0);
+    gravar('boughtItems_v3', boughtItems, boughtItems.length === 0);
+    gravar('priceHistory_v3', priceHistory, Object.keys(priceHistory).length === 0);
+    gravar('suggestedProducts_v1', suggestedProducts, suggestedProducts.length === 0);
+    gravar('localProducts_v1', localProducts, localProducts.length === 0);
+    gravar('avgWeightPerPiece_v1', avgWeightPerPiece, Object.keys(avgWeightPerPiece).length === 0);
+    gravar('aisles_v1', aisles, Object.keys(aisles).length === 0);
+    gravar('barcodeMap_v1', barcodeMap, Object.keys(barcodeMap).length === 0);
     if (window.pushSync) { try { window.pushSync(); } catch (_) { } }
   };
+
+  // A10: backup/export completo — as 20 chaves do app + versão do formato
+  function montarBackupCompleto() {
+    const lerCru = (chave, padrao) => { try { const raw = localStorage.getItem(chave); return raw ? JSON.parse(raw) : padrao; } catch (_) { return padrao; } };
+    return {
+      app: 'Lista+',
+      formatVersion: 1,
+      dataBackup: new Date().toISOString(),
+      data: {
+        shoppingList_v3: Array.isArray(lista) ? lista : [],
+        boughtItems_v3: Array.isArray(boughtItems) ? boughtItems : [],
+        priceHistory_v3: priceHistory || {},
+        localProducts_v1: Array.isArray(localProducts) ? localProducts : [],
+        theme_v3: document.body.dataset.theme || 'light',
+        savedLists_v3: listasSalvas || {},
+        savedPurchases_v1: savedPurchases || {},
+        ultimaCompra_v1: Array.isArray(ultimaCompra) ? ultimaCompra : [],
+        despensa_v1: Array.isArray(despensa) ? despensa : [],
+        aisles_v1: aisles || {},
+        barcodeMap_v1: barcodeMap || {},
+        avgWeightPerPiece_v1: avgWeightPerPiece || {},
+        suggestedProducts_v1: Array.isArray(suggestedProducts) ? suggestedProducts : [],
+        budget_v1: budget || 0,
+        sync_code_v1: syncCode || '',
+        smartHistory_v1: (typeof smartUnit !== 'undefined' && smartUnit) ? smartUnit.historico : lerCru('smartHistory_v1', []),
+        smartProfile_v1: (typeof smartUnit !== 'undefined' && smartUnit) ? smartUnit.perfil : lerCru('smartProfile_v1', { local: 'supermercado' }),
+        sessaoInicio_v1: sessaoInicio || 0,
+        lastBackup_v1: Number(localStorage.getItem('lastBackup_v1') || 0) || 0,
+        onboardingDone: localStorage.getItem('onboardingDone') || ''
+      }
+    };
+  }
 
   /**
    * Format currency
@@ -830,6 +910,24 @@ document.addEventListener('DOMContentLoaded', () => {
    * @returns {string} Formatted currency string
    */
   const fmt = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
+
+  // A17: parse único de valores em formato BR — aceita "R$ 1.234,56", "12,50" e "12.50".
+  // Com vírgula, os pontos são milhar; sem vírgula, só o último ponto é decimal.
+  const parseValorBR = (str) => {
+    if (str == null) return NaN;
+    let s = String(str).trim().replace(/R\$\s*/gi, '').replace(/\s+/g, '');
+    if (!s) return NaN;
+    if (s.includes(',')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      const pontos = (s.match(/\./g) || []).length;
+      if (pontos > 1) {
+        const i = s.lastIndexOf('.');
+        s = s.slice(0, i).replace(/\./g, '') + s.slice(i);
+      }
+    }
+    return parseFloat(s);
+  };
 
   // escapa texto vindo do usuário/sincronização antes de ir para innerHTML
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -881,7 +979,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!item) return '';
       const qtd = item.qtd != null && item.qtd !== '' ? (item.qtd + ' ' + (item.unidade || 'un')) : '';
       const peso = item.peso != null && item.peso !== '' ? (Number(item.peso).toFixed(2) + ' kg') : '';
-      const amount = typeof item.total === 'number' ? item.total : typeof item.preco === 'number' ? item.preco * (Number(item.qtd) || 1) : 0;
+      const amount = typeof item.total === 'number' ? item.total : typeof item.preco === 'number' ? item.preco * (String(item.unidade || '').toLowerCase() === 'kg' ? (Number(item.peso) || 0) : (Number(item.qtd) || 1)) : 0;
       total += Number.isFinite(amount) ? amount : 0;
       const extra = [qtd, peso].filter(Boolean).join(' · ');
       return (idx + 1) + '. ' + (item.nome || 'Item') + (extra ? (' — ' + extra) : '') + (amount ? (' → ' + fmt(amount)) : '');
@@ -900,7 +998,7 @@ document.addEventListener('DOMContentLoaded', () => {
     shareViaWhatsApp({ title: 'Lista + - Compras', text: message });
   };
   // ===== SMART UNIT AI =====
-  const baseUnits = ['un', 'kg', 'pacote', 'duzia', 'pente', 'garrafa', 'bandeja'];
+  const baseUnits = ['un', 'kg', 'L', 'pacote', 'pack', 'duzia', 'pente', 'garrafa', 'bandeja'];
   const SMART_BASE = {
     // Carnes & proteínas
     'carne': { kg: 0.92, pacote: 0.5 },
@@ -987,6 +1085,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const unitLabels = {
     kg: 'kg',
+    L: 'L',
+    pack: 'pack',
     un: 'un',
     unidade: 'un',
     pacote: 'pacote',
@@ -1149,19 +1249,49 @@ document.addEventListener('DOMContentLoaded', () => {
     const def = normalizeUnitName(suggestion.unidade) || orderedUnits[0] || baseUnits[0];
     return { units: orderedUnits, def, hint: suggestion.dica || '', confianca: suggestion.confianca };
   };
-  const populateUnidadeOptions = (nome) => {
+  // C6 (parte segura, sem decidir D6): escolha manual do usuário no select de unidade
+  let unidadeEscolhaManual = false;
+  // mapeia a unidade do catálogo para uma opção do select (pct->pacote, litro/l->L)
+  const mapearUnidadeCatalogo = (u) => {
+    const n = normalizeUnitName(u);
+    if (n === 'pct') return 'pacote';
+    if (n === 'litro' || n === 'l') return 'L';
+    if (baseUnits.includes(n)) return n;
+    if (baseUnits.includes(u)) return u;
+    return 'un';
+  };
+  const populateUnidadeOptions = (nome, opts = {}) => {
     if (!els.unidadeSel) return;
-    els.unidadeSel.innerHTML = baseUnits
+    const aplicarValor = opts.aplicarValor !== false;
+    // opções: baseUnits + unidade do catálogo (se fora da lista)
+    const unidades = baseUnits.slice();
+    const catUnit = nome ? mapearUnidadeCatalogo(unidadeDe(nome)) : null;
+    if (catUnit && !unidades.includes(catUnit)) unidades.push(catUnit);
+    // sugestão do SmartUnitAI local (só leitura — o aprendizado continua desligado, D6)
+    let sugestao = null;
+    try { sugestao = nome ? suggestUnits(nome) : null; } catch (_) {}
+    const sugDef = sugestao && sugestao.def ? mapearUnidadeCatalogo(sugestao.def) : null;
+    const def = catUnit || sugDef || 'un';
+    const hintTxt = (sugestao && sugestao.hint) ? sugestao.hint : (catUnit ? 'Unidade do catálogo: ' + (unitLabels[catUnit] || catUnit) : '');
+    const atual = els.unidadeSel.value;
+    // reconstrói as opções preservando a escolha atual quando possível
+    els.unidadeSel.innerHTML = unidades
       .map((u) => '<option value="' + u + '">' + (unitLabels[u] || u) + '</option>')
       .join('');
-    els.unidadeSel.value = 'un';
+    if (aplicarValor && !unidadeEscolhaManual) els.unidadeSel.value = def;
+    else if (unidades.includes(atual)) els.unidadeSel.value = atual;
+    else els.unidadeSel.value = def;
     const hintEl = document.getElementById('unidade-hint');
-    if (hintEl) { hintEl.style.display = 'none'; hintEl.innerHTML = ''; }
+    if (hintEl) {
+      if (hintTxt) { hintEl.style.display = ''; hintEl.textContent = hintTxt; }
+      else { hintEl.style.display = 'none'; hintEl.innerHTML = ''; }
+    }
   };
 
   // inicializa opções
   populateUnidadeOptions(els.nome ? els.nome.value : '');
-  if (els.nome) els.nome.addEventListener('input', () => populateUnidadeOptions(els.nome.value));
+  // C6: digitar NÃO reconstrói/reseta o select — só atualiza as opções, preservando a escolha
+  if (els.nome) els.nome.addEventListener('input', () => populateUnidadeOptions(els.nome.value, { aplicarValor: false }));
   const listaBusca = document.getElementById('lista-busca');
   if (listaBusca) {
     listaBusca.addEventListener('input', () => { listFilter = listaBusca.value.trim().toLowerCase(); render(); });
@@ -1171,7 +1301,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (orcamentoInput) {
     if (budget > 0) orcamentoInput.value = budget;
     orcamentoInput.addEventListener('change', () => {
-      const v = parseFloat(orcamentoInput.value);
+      const v = parseValorBR(orcamentoInput.value);
       budget = isNaN(v) || v <= 0 ? 0 : v;
       if (budget > 0) localStorage.setItem('budget_v1', String(budget)); else localStorage.removeItem('budget_v1');
       atualizarInfoMercado();
@@ -1322,15 +1452,15 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
   const catDe = (nome) => {
-    const p = getAllProducts().find(x => x.nome.toLowerCase() === nome.toLowerCase());
+    const p = getAllProducts().find(x => normalizeText(x.nome) === normalizeText(nome));
     return p ? p.categoria : '';
   };
   const unidadeDe = (nome) => {
-    const p = getAllProducts().find(x => x.nome.toLowerCase() === nome.toLowerCase());
+    const p = getAllProducts().find(x => normalizeText(x.nome) === normalizeText(nome));
     return p ? (p.unidade || 'un') : 'un';
   };
   const emojiDe = (nome) => {
-    const p = getAllProducts().find(x => x.nome.toLowerCase() === String(nome || '').toLowerCase());
+    const p = getAllProducts().find(x => normalizeText(x.nome) === normalizeText(nome));
     if (p && p.emoji) return p.emoji;
     const catMap = {
       'hortifruti': '🥬', 'açougue': '🥩', 'acougue': '🥩', 'frios e laticínios': '🧀', 'laticínios': '🥛',
@@ -1351,7 +1481,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return '🛒';
   };
   const imgDe = (nome) => {
-    const p = (Array.isArray(localProducts) ? localProducts : []).find(x => x && x.nome && x.nome.toLowerCase() === String(nome || '').toLowerCase());
+    const p = (Array.isArray(localProducts) ? localProducts : []).find(x => x && x.nome && normalizeText(x.nome) === normalizeText(nome));
     return p && p.img ? p.img : '';
   };
   try {
@@ -1470,6 +1600,7 @@ document.addEventListener('DOMContentLoaded', () => {
       div.addEventListener('click', () => {
         els.nome.value = p.nome;
         els.autocompleteList.style.display = 'none';
+        unidadeEscolhaManual = false; // novo produto: aplica a unidade do catálogo
         populateUnidadeOptions(p.nome);
       });
       els.autocompleteList.appendChild(div);
@@ -1591,11 +1722,12 @@ document.addEventListener('DOMContentLoaded', () => {
         })()
         : '';
       const lastHist = (priceHistory[it.nome] || [])[0];
-      const precoBase = typeof it.total === 'number' && Number.isFinite(it.total)
-        ? it.total
-        : (typeof it.preco === 'number' && Number.isFinite(it.preco) ? it.preco
-          : (lastHist && typeof lastHist.price === 'number' ? lastHist.price : null));
-      const precoTxt = precoBase != null ? fmt(precoBase) : '';
+      const precoProprio = (typeof it.total === 'number' && Number.isFinite(it.total)) || (typeof it.preco === 'number' && Number.isFinite(it.preco));
+      const precoBase = precoProprio
+        ? (typeof it.total === 'number' && Number.isFinite(it.total) ? it.total : it.preco)
+        : (lastHist && typeof lastHist.price === 'number' ? lastHist.price : null);
+      // M23: preço de histórico no planejamento leva rótulo — não é o preço atual
+      const precoTxt = precoBase != null ? (precoProprio ? fmt(precoBase) : ('últ.: ' + fmt(precoBase) + '/' + ((lastHist && lastHist.unit) || 'un'))) : '';
       const controles = '<div class="linha-controles" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;">' +
         '<button class="btn-sm" data-act="edit" data-idx="' + idx + '" style="background:transparent;border:none;padding:0;margin:0;width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1rem;" title="Editar">✏️</button>' +
         '<button class="btn-sm danger" data-act="rem" data-idx="' + idx + '" style="background:transparent;border:none;padding:0;margin:0;float:right;width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;">' +
@@ -1615,6 +1747,11 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const thead = document.querySelector('#lista thead');
       if (thead) thead.style.display = (modoMercadoAtivo && dados.length > 0) ? '' : 'none';
+    } catch (_) { }
+    // M17: sem nenhum item por kg, a coluna Kg some no mobile (regra CSS .lista-sem-kg)
+    try {
+      const tabelaEl = document.getElementById('lista');
+      if (tabelaEl) tabelaEl.classList.toggle('lista-sem-kg', !lista.some(it => String(it.unidade || '').toLowerCase() === 'kg'));
     } catch (_) { }
 
     els.tabela.querySelectorAll('.btn-sm[data-act="rem"]').forEach(b => {
@@ -1678,8 +1815,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (salvarBtn) salvarBtn.onclick = () => {
           item.nome = (document.getElementById('edit-nome').value || '').trim() || item.nome;
-          const q = parseFloat(document.getElementById('edit-qtd').value);
-          if (!isNaN(q) && q > 0) item.qtd = q;
+          const qRaw = document.getElementById('edit-qtd').value;
+          const q = parseValorBR(qRaw);
+          if (qRaw !== '' && qRaw != null && (!Number.isFinite(q) || q <= 0)) { showError('Quantidade inválida. Corrija antes de salvar.'); return; }
+          if (Number.isFinite(q) && q > 0) item.qtd = q;
           item.unidade = document.getElementById('edit-unidade').value || item.unidade;
           item.categoria = catDe(item.nome);
           if (item._foto) {
@@ -1714,13 +1853,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // Itens comprados na compra atual (boughtItems guarda o histórico inteiro)
   function itensDaSessao() {
     if (!Array.isArray(boughtItems)) return [];
-    if (!sessaoInicio) return boughtItems.slice();
+    if (!sessaoInicio) return boughtItems.filter(i => !!i.date);
     return boughtItems.filter(i => {
-      // pendências de peso antigas continuam contando até serem resolvidas
-      if ((String(i.unidade || '').toLowerCase() === 'kg') && i.peso == null) return true;
-      if (!i.date) return true;
-      const t = new Date(i.date).getTime();
-      return !isFinite(t) || t >= sessaoInicio;
+      const t = i.date ? new Date(i.date).getTime() : NaN;
+      // B3: pendência de peso só conta na sessão em que foi criada
+      if ((String(i.unidade || '').toLowerCase() === 'kg') && i.peso == null) {
+        return isFinite(t) && t >= sessaoInicio;
+      }
+      // B11: item sem data (ou com data inválida) fica fora da sessão
+      if (!i.date || !isFinite(t)) return false;
+      return t >= sessaoInicio;
     });
   }
 
@@ -1738,7 +1880,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const faltam = lista.filter(i => !i.comprado).length;
     const faltamKg = lista.filter(i => !i.comprado && String(i.unidade || '').toLowerCase() === 'kg').length;
     const pendenciasPeso = sessao.filter(x => (x.unidade || '').toLowerCase() === 'kg' && x.peso == null).length;
-    const total = sessao.reduce((s, i) => s + (i.total || 0), 0);
+    const total = Math.round(sessao.reduce((s, i) => s + (i.total || 0), 0) * 100) / 100;
     const listaVazia = (!Array.isArray(lista) || lista.length === 0) && sessao.length === 0;
     const parts = [];
     if (faltam > 0) parts.push('Faltam ' + faltam + ' item(ns)');
@@ -1756,7 +1898,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         let txt = 'Total: ' + fmt(total);
         if (budget > 0) {
-          const restante = budget - total;
+          const restante = Math.round((budget - total) * 100) / 100;
           if (restante < 0) {
             txt += '  ⚠️ Acima do orçamento em ' + fmt(Math.abs(restante));
             els.totalCompra.style.color = '#ef4444';
@@ -1837,8 +1979,8 @@ document.addEventListener('DOMContentLoaded', () => {
           if (els.formMercado) els.formMercado.style.display = '';
           if (els.quickFilters) els.quickFilters.style.display = 'none';
           els.nomeMercado.value = it.nome || '';
-          els.valorMercado.value = typeof it.preco === 'number' ? String(it.preco).replace('.', ',') : '';
-          if (els.pesoMercado) els.pesoMercado.value = it.unidade === 'kg' && it.peso != null ? String(it.peso).replace('.', ',') : '';
+          els.valorMercado.value = typeof it.preco === 'number' ? String(it.preco) : '';
+          if (els.pesoMercado) els.pesoMercado.value = it.unidade === 'kg' && it.peso != null ? String(it.peso) : '';
           const qf = document.getElementById('qtd-mercado'); if (qf) qf.value = it.unidade !== 'kg' && it.qtd != null ? String(it.qtd) : '';
           if (els.compraKg) els.compraKg.checked = (String(it.unidade || '').toLowerCase() === 'kg');
           els.valorMercado && els.valorMercado.focus();
@@ -1864,22 +2006,37 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const salvarSmartUnit = () => {
-    localStorage.setItem(smartHistoryKey, JSON.stringify(smartUnit.historico));
-    localStorage.setItem(smartProfileKey, JSON.stringify(smartUnit.perfil));
+    setItemSeguro(smartHistoryKey, JSON.stringify(smartUnit.historico));
+    setItemSeguro(smartProfileKey, JSON.stringify(smartUnit.perfil));
   };
 
   if (els.unidadeSel) {
     els.unidadeSel.addEventListener('change', registrarPreferenciasManual);
+    // C6: escolha manual do usuário não é desfeita ao digitar o nome
+    els.unidadeSel.addEventListener('change', () => { unidadeEscolhaManual = true; });
   }
 
   if (els.adicionar) {
     els.adicionar.addEventListener('click', () => {
       const nome = (els.nome.value || '').trim();
-      const qtd = parseFloat(els.quantidade.value || '1');
+      const qtd = parseValorBR(els.quantidade.value || '1');
       if (!nome || isNaN(qtd) || qtd <= 0) { showError('Informe nome e quantidade válida.'); return; }
       
       const uni = els.unidadeSel ? els.unidadeSel.value : 'un';
-      
+
+      // M7: mesma checagem dos outros fluxos — soma a quantidade em vez de duplicar
+      const existente = lista.find(x => String(x.nome || '').toLowerCase() === nome.toLowerCase() && !x.comprado);
+      if (existente) {
+        existente.qtd = (Number(existente.qtd) || 0) + qtd;
+        if (els.nome) els.nome.value = '';
+        if (els.quantidade) els.quantidade.value = '';
+        unidadeEscolhaManual = false;
+        populateUnidadeOptions('');
+        salvar(); render();
+        try { if (typeof showToast === 'function') showToast('Quantidade somada: ' + nome + ' (' + existente.qtd + ' ' + (existente.unidade || 'un') + ').', 'info'); } catch (_) {}
+        return;
+      }
+
       const itemObj = {
         nome,
         qtd,
@@ -1902,6 +2059,7 @@ document.addEventListener('DOMContentLoaded', () => {
       lista.push(itemObj);
       if (els.nome) els.nome.value = '';
       if (els.quantidade) els.quantidade.value = '';
+      unidadeEscolhaManual = false;
       populateUnidadeOptions('');
       salvarSmartUnit();
       salvar(); render();
@@ -1994,14 +2152,15 @@ document.addEventListener('DOMContentLoaded', () => {
     els.adicionarComprado.addEventListener('click', () => {
       if (editingBoughtIndex !== null) {
         const bi = editingBoughtIndex; const cur = boughtItems[bi]; if (!cur) { editingBoughtIndex = null; return; }
-        const preco = parseFloat((els.valorMercado.value || '').replace(',', '.'));
-        const peso = parseFloat((els.pesoMercado?.value || '').replace(',', '.'));
-        const qtd = parseFloat((document.getElementById('qtd-mercado')?.value || '').replace(',', '.'));
+        const preco = parseValorBR(els.valorMercado.value || '');
+        const peso = parseValorBR(els.pesoMercado?.value || '');
+        const qtd = parseValorBR(document.getElementById('qtd-mercado')?.value || '');
         const isKg = String(cur.unidade || '').toLowerCase() === 'kg';
         if (isNaN(preco) || preco < 0) { showError('Informe um preço válido.'); return; }
+        if (preco === 0 && !confirm('Preço R$ 0,00 — confirmar que este item foi grátis/brinde?')) return; // M11
         cur.preco = preco;
-        if (isKg) { cur.peso = Number.isFinite(peso) && peso > 0 ? peso : null; cur.total = cur.peso ? (preco * cur.peso) : 0; if (cur.peso) cur.pendingWeight = false; }
-        else { cur.qtd = Number.isFinite(qtd) && qtd > 0 ? (Math.round(qtd * 1000) / 1000) : cur.qtd || 1; cur.total = preco * (cur.qtd || 1); }
+        if (isKg) { cur.peso = Number.isFinite(peso) && peso > 0 ? peso : null; cur.total = cur.peso ? Math.round(preco * cur.peso * 100) / 100 : 0; if (cur.peso) cur.pendingWeight = false; }
+        else { cur.qtd = Number.isFinite(qtd) && qtd > 0 ? (Math.round(qtd * 1000) / 1000) : cur.qtd || 1; cur.total = Math.round(preco * (cur.qtd || 1) * 100) / 100; }
         cur.date = new Date().toISOString();
         // se era um item kg pendente que ainda estava na lista ativa, finaliza/remove de lá
         if (isKg) {
@@ -2020,13 +2179,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       if (selecionado === null) { showWarning('Selecione um item na tabela.'); return; }
-      const preco = parseFloat((els.valorMercado.value || '').replace(',', '.'));
+      const preco = parseValorBR(els.valorMercado.value || '');
       if (isNaN(preco) || preco < 0) { showError('Informe um preço válido.'); return; }
+      if (preco === 0 && !confirm('Preço R$ 0,00 — confirmar que este item foi grátis/brinde?')) return; // M11
       const it = lista[selecionado];
       if (!it) { selecionado = null; showWarning('Item não encontrado. Selecione novamente.'); render(); return; }
-      let peso = parseFloat((els.pesoMercado?.value || '').replace(',', '.')) || 0;
+      let peso = parseValorBR(els.pesoMercado?.value || '') || 0;
       const uni = (it.unidade || '').toLowerCase();
-      const qtdReal = parseFloat((document.getElementById('qtd-mercado')?.value || '').replace(',', '.'));
+      const qtdReal = parseValorBR(document.getElementById('qtd-mercado')?.value || '');
       const kgToggle = !!(els.compraKg && els.compraKg.checked);
       const isKg = (uni === 'kg') || kgToggle;
       // evita duplicar item se o botão for tocado duas vezes (kg pendente ainda pode ser finalizado)
@@ -2036,8 +2196,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       // Se for kg e total informado, derivar peso = total/preco
       if (isKg) {
-        const totalInformado = parseFloat((document.getElementById('total-mercado')?.value || '').replace(',', '.')) || 0;
+        const totalInformado = parseValorBR(document.getElementById('total-mercado')?.value || '') || 0;
         if (peso <= 0 && totalInformado > 0 && preco > 0) {
+          peso = totalInformado / preco;
+        } else if (peso > 0 && totalInformado > 0 && preco > 0 && Math.abs(preco * peso - totalInformado) > 0.02) {
+          // M15: peso e total divergem — prioriza o total digitado (valor da etiqueta)
+          showWarning('Total digitado (' + fmt(totalInformado) + ') difere de preço × peso (' + fmt(preco * peso) + '). Usando o total digitado.');
           peso = totalInformado / preco;
         }
       }
@@ -2051,7 +2215,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const raw = packInput ? packInput.value : '';
         const last = (priceHistory[it.nome] || [])[0];
         const lastSize = last && last.packSize ? Number(last.packSize) : 30;
-        packSize = Math.max(1, parseInt(raw || String(lastSize), 10));
+        const psRaw = parseInt(raw, 10);
+        packSize = (Number.isFinite(psRaw) && psRaw > 0) ? psRaw : lastSize;
         const q = !isNaN(qtdReal) && qtdReal > 0 ? qtdReal : (it.qtd || 1);
         total = preco * q; // preço por pente
       } else if (uni === 'pack') {
@@ -2059,7 +2224,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const raw = packInput ? packInput.value : '';
         const last = (priceHistory[it.nome] || [])[0];
         const lastSize = last && last.packSize ? Number(last.packSize) : 6;
-        packSize = Math.max(1, parseInt(raw || String(lastSize), 10));
+        const psRaw = parseInt(raw, 10);
+        packSize = (Number.isFinite(psRaw) && psRaw > 0) ? psRaw : lastSize;
         const q = !isNaN(qtdReal) && qtdReal > 0 ? qtdReal : (it.qtd || 1);
         total = preco * q; // preço por pack
       } else {
@@ -2067,6 +2233,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const q = !isNaN(qtdReal) && qtdReal > 0 ? qtdReal : (it.qtd || 1);
         total = preco * q;
       }
+
+      // B16: arredonda o total para centavos na gravação (evita divergência de R$ 0,01)
+      total = Math.round(total * 100) / 100;
 
       // Atualiza histórico de preço por produto (guarda últimos 5)
       if (!priceHistory[it.nome]) priceHistory[it.nome] = [];
@@ -2127,7 +2296,7 @@ document.addEventListener('DOMContentLoaded', () => {
         it.comprado = true; it.preco = preco; it.total = total;
         // Aprendizado de peso médio por peça (se qtd disponível)
         if (isKg && peso > 0) {
-          const qtyReal = parseFloat((document.getElementById('qtd-mercado')?.value || '').replace(',', '.')) || Number(it.qtd || 0);
+          const qtyReal = parseValorBR(document.getElementById('qtd-mercado')?.value || '') || Number(it.qtd || 0);
           if (qtyReal > 0) {
             const observed = peso / qtyReal;
             const key = String(it.nome || '').toLowerCase();
@@ -2146,7 +2315,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const nomeLow = String(it.nome || '').toLowerCase();
             const idxD = despensa.findIndex(x => String(x.nome || '').toLowerCase() === nomeLow);
             if (idxD >= 0) {
-              despensa[idxD].qtd = Math.max(0, (despensa[idxD].qtd || 0) - 1);
+              // M14: baixa proporcional à quantidade comprada (ou ao peso, para kg)
+              const baixa = isKg ? (peso || 0) : (Number.isFinite(qtdReal) && qtdReal > 0 ? qtdReal : (it.qtd || 1));
+              despensa[idxD].qtd = Math.max(0, (despensa[idxD].qtd || 0) - baixa);
               salvarDespensa();
               if ((despensa[idxD].qtd || 0) <= (despensa[idxD].min || 0)) {
                 if (typeof showToast === 'function') showToast('⚠️ ' + despensa[idxD].nome + ' acabando na despensa!', 'warning');
@@ -2243,7 +2414,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (els.apagarLista) {
     els.apagarLista.addEventListener('click', () => {
-      if (!confirm('Apagar toda a lista?')) return;
+      if (!confirm('Apagar toda a lista? Isso apaga também o histórico de comprados e o histórico de preços. Uma cópia de segurança é salva em Listas Salvas.')) return;
+      salvarSnapshotLista('backup-antes-apagar');
       lista = [];
       boughtItems = [];
       priceHistory = {};
@@ -2257,6 +2429,7 @@ document.addEventListener('DOMContentLoaded', () => {
     els.salvarLista.addEventListener('click', () => {
       const nome = prompt('Nome da lista:');
       if (!nome) return;
+      if (listasSalvas[nome] && !confirm('Já existe uma lista salva com o nome "' + nome + '". Sobrescrever?')) return;
       listasSalvas[nome] = lista.slice();
       localStorage.setItem('savedLists_v3', JSON.stringify(listasSalvas));
       showSuccess('Lista salva!');
@@ -2267,13 +2440,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (els.exportarDados) {
     els.exportarDados.addEventListener('click', async () => {
       try {
-        const data = {
-          lista,
-          boughtItems,
-          priceHistory,
-          localProducts,
-          theme: document.body.dataset.theme || 'light'
-        };
+        const data = montarBackupCompleto();
 
         let shared = false;
 
@@ -2315,7 +2482,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'lista-mercado-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.download = 'lista-mercado-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.json';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -2369,6 +2536,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const type = e.target.dataset.type || 'lista';
     if (e.target.classList.contains('load-btn')) {
       if (type === 'lista') {
+        if (lista.length > 0 && !confirm('Carregar "' + n + '" por cima da lista atual (' + lista.length + ' itens)? A lista atual será substituída (uma cópia de segurança é salva em Listas Salvas).')) return;
+        salvarSnapshotLista('backup-antes-carregar');
         lista = [].concat(listasSalvas[n] || []); salvar(); render(); atualizarInfoMercado(); fecharModalListas();
       } else {
         boughtItems = Array.isArray(savedPurchases[n]) ? [].concat(savedPurchases[n]) : [];
@@ -2415,27 +2584,128 @@ document.addEventListener('DOMContentLoaded', () => {
       input.accept = 'application/json';
       input.onchange = async () => {
         const file = input.files && input.files[0]; if (!file) return;
+        // M1: limite de tamanho do arquivo (10 MB)
+        if (file.size > 10 * 1024 * 1024) { showError('Arquivo muito grande (limite de 10 MB).'); return; }
         try {
           const text = await file.text();
-          const data = JSON.parse(text || '{}');
+          const parsed = JSON.parse(text || '{}');
+          // aceita o formato novo {app, formatVersion, data:{...}} e o antigo (chaves no topo)
+          let data = (parsed && typeof parsed === 'object' && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+          // normaliza nomes de chave do formato novo para os nomes internos
+          if (data && typeof data === 'object') {
+            const mapaChaves = { shoppingList_v3: 'lista', boughtItems_v3: 'boughtItems', priceHistory_v3: 'priceHistory', localProducts_v1: 'localProducts', theme_v3: 'theme' };
+            Object.keys(mapaChaves).forEach(k => { if (data[k] !== undefined && data[mapaChaves[k]] === undefined) data[mapaChaves[k]] = data[k]; });
+          }
+          // B11: carimba a data de importação nos comprados sem data
+          if (data && Array.isArray(data.boughtItems)) {
+            const agoraIso = new Date().toISOString();
+            data.boughtItems.forEach(it => { if (it && !it.date) it.date = agoraIso; });
+          }
           const modeRaw = prompt('Modo de importação:\n- merge (adiciona sem sobrescrever)\n- update (atualiza existentes e mantém os demais)\n- replace (substitui tudo)\n\nDigite: merge | update | replace', 'update');
+          if (modeRaw === null) return; // M1: cancelar o prompt cancela a importação
           const mode = (modeRaw || '').toLowerCase().trim();
+          const modoInvalido = !['merge', 'update', 'replace'].includes(mode);
 
           // ===== Schema validation + Preview =====
           const validate = (d) => {
             const errors = [];
+            if (!d || typeof d !== 'object' || Array.isArray(d)) { errors.push('Arquivo inválido: esperado um objeto JSON'); return { valid: false, errors }; }
+            const CHAVES_CONHECIDAS = ['lista', 'boughtItems', 'priceHistory', 'localProducts', 'theme', 'savedLists_v3', 'savedPurchases_v1', 'ultimaCompra_v1', 'despensa_v1', 'aisles_v1', 'barcodeMap_v1', 'avgWeightPerPiece_v1', 'suggestedProducts_v1', 'budget_v1', 'sync_code_v1', 'smartHistory_v1', 'smartProfile_v1', 'sessaoInicio_v1', 'lastBackup_v1', 'onboardingDone'];
+            if (!Object.keys(d).some(k => CHAVES_CONHECIDAS.includes(k))) errors.push('Nenhuma chave conhecida do Lista+ encontrada no arquivo');
+            if (modoInvalido) errors.push('Modo de importação inválido: "' + mode + '" (use merge, update ou replace)');
             if (d.lista && !Array.isArray(d.lista)) errors.push('lista deve ser um array');
             if (Array.isArray(d.lista)) {
               d.lista.forEach((it, idx) => {
-                if (typeof it.nome !== 'string' || !it.nome.trim()) errors.push(`lista[${idx}].nome inválido`);
+                if (!it || typeof it.nome !== 'string' || !it.nome.trim()) errors.push(`lista[${idx}].nome inválido`);
                 if (it.qtd != null && isNaN(Number(it.qtd))) errors.push(`lista[${idx}].qtd inválido`);
               });
             }
             if (d.boughtItems && !Array.isArray(d.boughtItems)) errors.push('boughtItems deve ser um array');
-            if (d.priceHistory && typeof d.priceHistory !== 'object') errors.push('priceHistory deve ser objeto');
+            if (Array.isArray(d.boughtItems)) {
+              d.boughtItems.forEach((it, idx) => {
+                if (!it || typeof it.nome !== 'string' || !it.nome.trim()) errors.push(`boughtItems[${idx}].nome inválido`);
+                if (it.total != null && isNaN(Number(it.total))) errors.push(`boughtItems[${idx}].total inválido`);
+                if (it.preco != null && isNaN(Number(it.preco))) errors.push(`boughtItems[${idx}].preco inválido`);
+              });
+            }
+            if (d.priceHistory && (typeof d.priceHistory !== 'object' || Array.isArray(d.priceHistory))) errors.push('priceHistory deve ser objeto');
+            if (d.priceHistory && typeof d.priceHistory === 'object' && !Array.isArray(d.priceHistory)) {
+              Object.entries(d.priceHistory).forEach(([nome, arr]) => {
+                if (!Array.isArray(arr)) { errors.push(`priceHistory["${nome}"] deve ser um array`); return; }
+                arr.forEach((h, i) => {
+                  if (!h || typeof h.price !== 'number' || isNaN(h.price)) errors.push(`priceHistory["${nome}"][${i}].price inválido`);
+                });
+              });
+            }
             if (d.localProducts && !Array.isArray(d.localProducts)) errors.push('localProducts deve ser um array');
             if (d.theme && !['light', 'dark'].includes(d.theme)) errors.push('theme inválido');
+            if (d.savedLists_v3 && typeof d.savedLists_v3 !== 'object') errors.push('savedLists_v3 deve ser objeto');
+            if (d.savedPurchases_v1 && typeof d.savedPurchases_v1 !== 'object') errors.push('savedPurchases_v1 deve ser objeto');
+            if (d.despensa_v1 && !Array.isArray(d.despensa_v1)) errors.push('despensa_v1 deve ser um array');
+            if (d.suggestedProducts_v1 && !Array.isArray(d.suggestedProducts_v1)) errors.push('suggestedProducts_v1 deve ser um array');
+            if (d.budget_v1 != null && isNaN(Number(d.budget_v1))) errors.push('budget_v1 inválido');
+            if (d.smartHistory_v1 && !Array.isArray(d.smartHistory_v1)) errors.push('smartHistory_v1 deve ser um array');
+            if (d.smartProfile_v1 && typeof d.smartProfile_v1 !== 'object') errors.push('smartProfile_v1 deve ser objeto');
             return { valid: errors.length === 0, errors };
+          };
+
+          // A10: aplica as chaves extras do backup completo (listas salvas, despensa, etc.)
+          const aplicarChavesExtras = (src, modo) => {
+            try {
+              if (src.savedLists_v3 && typeof src.savedLists_v3 === 'object') {
+                listasSalvas = modo === 'replace' ? Object.assign({}, src.savedLists_v3) : Object.assign({}, listasSalvas, src.savedLists_v3);
+                setItemSeguro('savedLists_v3', JSON.stringify(listasSalvas));
+              }
+              if (src.savedPurchases_v1 && typeof src.savedPurchases_v1 === 'object') {
+                savedPurchases = modo === 'replace' ? Object.assign({}, src.savedPurchases_v1) : Object.assign({}, savedPurchases, src.savedPurchases_v1);
+                setItemSeguro('savedPurchases_v1', JSON.stringify(savedPurchases));
+              }
+              if (Array.isArray(src.ultimaCompra_v1) && (modo !== 'merge' || !ultimaCompra.length)) {
+                ultimaCompra = src.ultimaCompra_v1.slice();
+                setItemSeguro('ultimaCompra_v1', JSON.stringify(ultimaCompra));
+              }
+              if (Array.isArray(src.despensa_v1)) {
+                if (modo === 'replace') despensa = src.despensa_v1.slice();
+                else {
+                  const nomesD = new Set(despensa.map(x => String(x.nome || '').toLowerCase()));
+                  src.despensa_v1.forEach(x => { if (!nomesD.has(String(x.nome || '').toLowerCase())) despensa.push(x); });
+                }
+                salvarDespensa();
+              }
+              if (src.aisles_v1 && typeof src.aisles_v1 === 'object') aisles = modo === 'replace' ? Object.assign({}, src.aisles_v1) : Object.assign({}, aisles, src.aisles_v1);
+              if (src.barcodeMap_v1 && typeof src.barcodeMap_v1 === 'object') barcodeMap = modo === 'replace' ? Object.assign({}, src.barcodeMap_v1) : Object.assign({}, barcodeMap, src.barcodeMap_v1);
+              if (src.avgWeightPerPiece_v1 && typeof src.avgWeightPerPiece_v1 === 'object') avgWeightPerPiece = modo === 'replace' ? Object.assign({}, src.avgWeightPerPiece_v1) : Object.assign({}, avgWeightPerPiece, src.avgWeightPerPiece_v1);
+              if (Array.isArray(src.suggestedProducts_v1)) {
+                if (modo === 'replace') suggestedProducts = src.suggestedProducts_v1.slice();
+                else {
+                  const nomesS = new Set(suggestedProducts.map(x => String(x.nome || '').toLowerCase()));
+                  src.suggestedProducts_v1.forEach(x => { if (!nomesS.has(String(x.nome || '').toLowerCase())) suggestedProducts.push(x); });
+                }
+              }
+              if (src.budget_v1 != null && !isNaN(Number(src.budget_v1)) && (modo !== 'merge' || !budget)) {
+                budget = Number(src.budget_v1);
+                if (budget > 0) setItemSeguro('budget_v1', String(budget)); else { try { localStorage.removeItem('budget_v1'); } catch (_) {} }
+              }
+              if (Array.isArray(src.smartHistory_v1) && typeof smartUnit !== 'undefined') {
+                if (modo === 'replace') smartUnit.historico = src.smartHistory_v1.slice();
+                else smartUnit.historico = smartUnit.historico.concat(src.smartHistory_v1).slice(-80);
+                salvarSmartUnit();
+              }
+              if (src.smartProfile_v1 && typeof src.smartProfile_v1 === 'object' && typeof smartUnit !== 'undefined') {
+                smartUnit.perfil = Object.assign({}, smartUnit.perfil, src.smartProfile_v1);
+                salvarSmartUnit();
+              }
+              if (src.sessaoInicio_v1 != null && modo !== 'merge') {
+                sessaoInicio = Number(src.sessaoInicio_v1) || 0;
+                if (sessaoInicio) setItemSeguro('sessaoInicio_v1', String(sessaoInicio));
+              }
+              if (src.onboardingDone && modo !== 'merge') setItemSeguro('onboardingDone', String(src.onboardingDone));
+              if (src.lastBackup_v1 != null && modo !== 'merge') setItemSeguro('lastBackup_v1', String(src.lastBackup_v1));
+              if (src.sync_code_v1 && modo !== 'merge') {
+                syncCode = String(src.sync_code_v1);
+                setItemSeguro('sync_code_v1', syncCode);
+              }
+            } catch (e) { console.log('[import] extras error', e && e.message ? e.message : e); }
           };
 
           const { valid, errors } = validate(data);
@@ -2470,11 +2740,24 @@ document.addEventListener('DOMContentLoaded', () => {
             prevErr.innerHTML = valid ? '' : ('Erros de schema:<br>' + errors.map(function(e) { return '- ' + e; }).join('<br>'));
             const prevInfo = prevSum;
             if (prevInfo) {
+              // M1: no replace, lista explicitamente o que será apagado
+              let avisoReplace = '';
+              if (mode === 'replace') {
+                const apagar = [];
+                if (!Array.isArray(data.lista)) apagar.push('lista atual (' + lista.length + ' itens)');
+                if (!Array.isArray(data.boughtItems)) apagar.push('histórico de comprados (' + boughtItems.length + ' itens)');
+                if (!data.priceHistory) apagar.push('histórico de preços');
+                if (!Array.isArray(data.localProducts)) apagar.push('base local de produtos');
+                if (!data.savedLists_v3) apagar.push('listas salvas');
+                if (!data.despensa_v1) apagar.push('despensa');
+                if (!data.ultimaCompra_v1) apagar.push('última compra');
+                avisoReplace = apagar.length ? '<div style="color:#ef4444; margin-top:6px;"><strong>⚠️ Modo replace vai APAGAR:</strong> ' + apagar.join('; ') + '.</div>' : '';
+              }
               prevInfo.innerHTML = '<div><strong>Modo:</strong> ' + (mode || 'merge') + '</div>' +
                 '<div style="margin-top:6px;">Lista: +' + addCount + ' novos, ~' + updCount + ' atualizar</div>' +
                 '<div>Comprados: ' + biCount + ' itens</div>' +
                 '<div>Base Local: ' + lpCount + ' produtos</div>' +
-                '<div>' + themeInfo + '</div>';
+                '<div>' + themeInfo + '</div>' + avisoReplace;
             }
             // abrir modal
             modalPrev.style.display = 'flex';
@@ -2483,13 +2766,17 @@ document.addEventListener('DOMContentLoaded', () => {
             prevCancel.onclick = closePrev;
 
             prevApply.onclick = () => {
+              try {
               if (!valid) { alert('Corrija o arquivo antes de importar.'); return; }
+              // M1: no replace, confirmação explícita antes de apagar
+              if (mode === 'replace' && !confirm('Modo replace: a lista, os comprados, o histórico de preços e a base local atuais serão SUBSTITUÍDOS pelo arquivo. Continuar?')) return;
               // aplicar segundo modo escolhido
               if (mode === 'replace') {
                 lista = Array.isArray(data.lista) ? data.lista : [];
                 boughtItems = Array.isArray(data.boughtItems) ? data.boughtItems : [];
                 priceHistory = (data.priceHistory && typeof data.priceHistory === 'object') ? data.priceHistory : {};
                 localProducts = Array.isArray(data.localProducts) ? data.localProducts : [];
+                aplicarChavesExtras(data, 'replace');
               } else if (mode === 'update') {
                 if (Array.isArray(data.lista)) {
                   var byName = {};
@@ -2535,6 +2822,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   localProducts = [];
                   for (var keyLP in byNameLP) { localProducts.push(byNameLP[keyLP]); }
                 }
+                aplicarChavesExtras(data, 'update');
               } else { // merge
                 if (Array.isArray(data.lista)) {
                   var nomesExist = {};
@@ -2569,6 +2857,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                   });
                 }
+                aplicarChavesExtras(data, 'merge');
               }
 
               if (data.theme) applyTheme(data.theme);
@@ -2577,15 +2866,13 @@ document.addEventListener('DOMContentLoaded', () => {
               atualizarInfoMercado();
               closePrev();
               console.log('[import] applied', mode || 'merge', { lista: lista.length, bought: boughtItems.length });
+              } catch (err) { console.error('[import] erro ao aplicar', err); showError('Erro ao aplicar importação: ' + (err && err.message ? err.message : 'desconhecido')); }
             };
             return; // evita aplicar direto
           }
 
-          // fallback: caso não exista modal, aplica direto
-          if (data.theme) applyTheme(data.theme);
-          salvar();
-          render();
-          atualizarInfoMercado();
+          // fallback: sem o modal de prévia não é seguro aplicar — cancela sem alterar nada
+          alert('Prévia de importação indisponível. Importação cancelada — nada foi alterado.');
         } catch (e) {
           showError('Arquivo inválido.');
           try { console.log('[import] error', e && e.message ? e.message : e); } catch (_) { }
@@ -2653,22 +2940,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const h = relCanvas.height - padding * 2;
         const max = Math.max(1, ...data.map(d => d[1]));
         const barW = data.length ? Math.max(10, (w - gap * (data.length - 1)) / data.length) : 0;
-        ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--primary-color').trim() || '#6366f1';
+        const cs = getComputedStyle(document.body);
+        const corTextoGraf = (cs.getPropertyValue('--text-secondary') || '#999').trim() || '#999';
+        const corPrimariaGraf = (cs.getPropertyValue('--primary-color') || '#6366f1').trim() || '#6366f1';
         ctx.font = '12px Roboto, sans-serif';
-        ctx.fillStyle = '#999';
+        ctx.fillStyle = corTextoGraf;
         ctx.fillText('Total: ' + fmt(total), padding, padding - 8);
         data.forEach((d, i) => {
           const x = padding + i * (barW + gap);
           const barH = max ? (d[1] / max) * h : 0;
           const y = padding + (h - barH);
           // bar
-          ctx.fillStyle = '#6366f1';
-          if (document.body.dataset.theme === 'dark') ctx.fillStyle = '#8b5cf6';
+          ctx.fillStyle = corPrimariaGraf;
           ctx.fillRect(x, y, barW, barH);
-          // label
-          ctx.fillStyle = '#bbb';
-          if (document.body.dataset.theme === 'dark') ctx.fillStyle = '#ddd';
-          const label = d[0].slice(0, 8);
+          // valor sobre a barra (B8) + rótulo legível (até 12 caracteres)
+          ctx.fillStyle = corTextoGraf;
+          ctx.fillText(fmt(d[1]), x, Math.max(padding + 10, y - 4));
+          const label = d[0].length > 12 ? d[0].slice(0, 11) + '…' : d[0];
           ctx.fillText(label, x, padding + h + 14);
         });
       }
@@ -2677,8 +2965,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // atualizar handler de export para CSV do período atual
     if (exportCsvBtn) {
       exportCsvBtn.onclick = () => {
-        const rows = [['Categoria', 'Total']].concat(Object.entries(porCat).map(([c, v]) => [c, v.toFixed(2)]));
-        const csv = rows.map(r => r.map(x => typeof x === 'string' && x.includes(',') ? `"${x}"` : String(x)).join(',')).join('\n');
+        // A19: CSV para Excel BR — separador ';', decimal ',', BOM e escape completo
+        const escCsv = (v) => {
+          const s = String(v == null ? '' : v);
+          return (/[";\n\r]/.test(s)) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+        };
+        const rows = [['Categoria', 'Total']].concat(Object.entries(porCat).map(([c, v]) => [c, Number(v || 0).toFixed(2).replace('.', ',')]));
+        const csv = '\uFEFF' + rows.map(r => r.map(escCsv).join(';')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -2752,12 +3045,16 @@ document.addEventListener('DOMContentLoaded', () => {
     Object.keys(porNome).forEach(k => {
       if (nomesNaLista.has(k)) return;
       const datas = porNome[k].sort((a, b) => a - b);
-      if (datas.length < 2) return;
-      // intervalo médio entre compras
+      // M21: exige 2 compras nos últimos 90 dias; ignora intervalo 0 e impõe mínimo de 3 dias
+      const recentes = datas.filter(t => agora - t <= 90 * 24 * 60 * 60 * 1000);
+      if (recentes.length < 2) return;
+      // intervalo médio entre compras recentes
       let soma = 0;
-      for (let i = 1; i < datas.length; i++) soma += (datas[i] - datas[i - 1]);
-      const intervalo = soma / (datas.length - 1);
-      const ultimo = datas[datas.length - 1];
+      for (let i = 1; i < recentes.length; i++) soma += (recentes[i] - recentes[i - 1]);
+      let intervalo = soma / (recentes.length - 1);
+      const INTERVALO_MIN_MS = 3 * 24 * 60 * 60 * 1000;
+      if (!isFinite(intervalo) || intervalo < INTERVALO_MIN_MS) intervalo = INTERVALO_MIN_MS;
+      const ultimo = recentes[recentes.length - 1];
       // sugere se já passou ~80% do intervalo desde a última compra
       if (agora - ultimo >= intervalo * 0.8) {
         // encontra nome original
@@ -2784,7 +3081,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const nome = decodeURIComponent(btn.dataset.nome || '');
       // acha unidade no catálogo ou base
       let uni = 'un';
-      const p = getAllCatalog().find(x => String(x.nome).toLowerCase() === nome.toLowerCase());
+      const p = getAllCatalog().find(x => normalizeText(x.nome) === normalizeText(nome));
       if (p && p.unidade) uni = p.unidade;
       // adiciona à lista (evita duplicata)
       const existe = (Array.isArray(lista) ? lista : []).some(x => String(x.nome || '').toLowerCase() === String(nome).toLowerCase() && !x.comprado);
@@ -2885,17 +3182,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (supabaseLoading) return supabaseLoading;
     supabaseLoading = new Promise((resolve) => {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
-        try { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.log('[sync] init error', e); }
+        try { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.log('[sync] init error', e); supabaseLoading = null; }
         resolve(supabaseClient);
         return;
       }
       const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      // M6: SDK pinado na versão 2.120.0 (última 2.x confirmada em 2026-12-07) com SRI do jsDelivr
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+      script.integrity = 'sha256-Qdi7c0qBLEG4dqVb60EP6Be185EO/6LAyuUZnv3R5HQ=';
+      script.crossOrigin = 'anonymous';
       script.onload = () => {
-        try { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.log('[sync] init error', e); }
+        try { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.log('[sync] init error', e); supabaseLoading = null; }
         resolve(supabaseClient);
       };
-      script.onerror = () => { console.log('[sync] falha ao carregar supabase'); resolve(null); };
+      // A6: falha ao carregar NÃO fica cacheada — permite tentar de novo ao voltar online
+      script.onerror = () => { console.log('[sync] falha ao carregar supabase'); supabaseLoading = null; setSyncStatus('⚠️ Sincronização indisponível — seus dados locais estão seguros.'); resolve(null); };
       document.head.appendChild(script);
     });
     return supabaseLoading;
@@ -2914,11 +3215,22 @@ document.addEventListener('DOMContentLoaded', () => {
   async function pushSyncNow() {
     if (!supabaseClient || !syncCode || syncReceiving) return;
     try {
+      const agoraIso = new Date().toISOString();
       const { error } = await supabaseClient
         .from('lista_compras_sync')
-        .upsert({ code: syncCode, lista: lista, updated_at: new Date().toISOString() }, { onConflict: 'code' });
-      if (error) console.log('[sync] push error', error.message);
-    } catch (e) { console.log('[sync] push exception', e && e.message); }
+        .upsert({ code: syncCode, lista: lista, updated_at: agoraIso }, { onConflict: 'code' });
+      if (error) {
+        console.log('[sync] push error', error.message);
+        try { localStorage.setItem('sync_pendente_v1', '1'); } catch (_) {} // A6: re-push ao voltar online
+        setSyncStatus('⚠️ Sincronização indisponível — seus dados locais estão seguros.'); // A7
+      } else {
+        try { localStorage.removeItem('sync_pendente_v1'); localStorage.setItem('sync_last_updated_v1', String(new Date(agoraIso).getTime())); } catch (_) {} // A5
+      }
+    } catch (e) {
+      console.log('[sync] push exception', e && e.message);
+      try { localStorage.setItem('sync_pendente_v1', '1'); } catch (_) {}
+      setSyncStatus('⚠️ Sincronização indisponível — seus dados locais estão seguros.');
+    }
   }
 
   window.pushSync = function() {
@@ -2927,31 +3239,60 @@ document.addEventListener('DOMContentLoaded', () => {
     syncPushTimer = setTimeout(pushSyncNow, 800);
   };
 
+  // C3/A5: snapshot de segurança + confirmação antes de adotar lista remota
+  function salvarSnapshotLista(motivo) {
+    try {
+      const nome = motivo + ' ' + new Date().toLocaleString('pt-BR');
+      listasSalvas[nome] = lista.slice();
+      setItemSeguro('savedLists_v3', JSON.stringify(listasSalvas));
+    } catch (_) {}
+  }
+  function listasDiferentes(a, b) { return JSON.stringify(a || []) !== JSON.stringify(b || []); }
+  async function aplicarListaRemota(remota, remotoUpdatedMs) {
+    if (!Array.isArray(remota)) return false;
+    // C3: primeira vez neste código + lista local não vazia e diferente = possível lista de estranhos
+    const ultimoConhecido = Number(localStorage.getItem('sync_last_updated_v1') || 0) || 0;
+    if (lista.length > 0 && remota.length > 0 && listasDiferentes(lista, remota) && !ultimoConhecido) {
+      salvarSnapshotLista('backup-antes-sync');
+      const aceitar = confirm('A lista deste código (' + remota.length + ' itens) é diferente da sua lista atual (' + lista.length + ' itens). Substituir a sua lista pela lista do outro celular? Sua lista atual foi salva em "Listas Salvas" como backup-antes-sync.');
+      if (!aceitar) { setSyncStatus('⚠️ Lista remota não aplicada — sua lista local foi mantida.'); return false; }
+    }
+    // A5 (mínimo): remoto mais antigo que o último conhecido não sobrescreve o local
+    if (isFinite(remotoUpdatedMs) && remotoUpdatedMs && ultimoConhecido && remotoUpdatedMs < ultimoConhecido) {
+      setSyncStatus('⚠️ A lista remota é mais antiga que a sua — mantida a lista local.');
+      return false;
+    }
+    if (isFinite(remotoUpdatedMs) && remotoUpdatedMs) { try { localStorage.setItem('sync_last_updated_v1', String(remotoUpdatedMs)); } catch (_) {} }
+    syncReceiving = true;
+    lista = remota;
+    window.lista = lista;
+    salvarLocalSemPush();
+    render(); atualizarInfoMercado();
+    syncReceiving = false;
+    return true;
+  }
+
   async function pullSync() {
     if (!syncCode) return;
     if (!supabaseClient) { await carregarSupabase(); }
-    if (!supabaseClient) return;
+    if (!supabaseClient) { setSyncStatus('⚠️ Sincronização indisponível — seus dados locais estão seguros.'); return; }
     try {
       const { data, error } = await supabaseClient
         .from('lista_compras_sync')
-        .select('lista')
+        .select('lista,updated_at')
         .eq('code', syncCode)
         .maybeSingle();
-      if (error) { console.log('[sync] pull error', error.message); return; }
+      if (error) { console.log('[sync] pull error', error.message); setSyncStatus('⚠️ Sincronização indisponível — seus dados locais estão seguros.'); return; }
       if (data && Array.isArray(data.lista)) {
-        syncReceiving = true;
-        lista = data.lista;
-        window.lista = lista;
-        salvarLocalSemPush();
-        render(); atualizarInfoMercado();
-        syncReceiving = false;
-        setSyncStatus('✅ Sincronizado (' + lista.length + ' itens)');
+        const remotoUpdatedMs = data.updated_at ? new Date(data.updated_at).getTime() : NaN;
+        const aplicado = await aplicarListaRemota(data.lista, remotoUpdatedMs);
+        if (aplicado) setSyncStatus('✅ Sincronizado (' + lista.length + ' itens)');
       } else {
         // no remote yet -> push current
         pushSyncNow();
         setSyncStatus('✅ Conectado. Lista local enviada.');
       }
-    } catch (e) { console.log('[sync] pull exception', e && e.message); syncReceiving = false; }
+    } catch (e) { console.log('[sync] pull exception', e && e.message); syncReceiving = false; setSyncStatus('⚠️ Sincronização indisponível — seus dados locais estão seguros.'); }
   }
 
   function salvarLocalSemPush() {
@@ -2969,16 +3310,17 @@ document.addEventListener('DOMContentLoaded', () => {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'lista_compras_sync', filter: 'code=eq.' + syncCode }, (payload) => {
         const novo = payload && payload.new && payload.new.lista;
         if (Array.isArray(novo)) {
-          syncReceiving = true;
-          lista = novo;
-          window.lista = lista;
-          salvarLocalSemPush();
-          render(); atualizarInfoMercado();
-          syncReceiving = false;
-          setSyncStatus('🔄 Atualizado pela outra pessoa');
+          const remotoUpdatedMs = payload.new.updated_at ? new Date(payload.new.updated_at).getTime() : NaN;
+          aplicarListaRemota(novo, remotoUpdatedMs).then((aplicado) => {
+            if (aplicado) setSyncStatus('🔄 Atualizado pela outra pessoa');
+          });
         }
       })
-      .subscribe();
+      // A6: callback de status do realtime com mensagem visível
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') setSyncStatus('✅ Sincronizado em tempo real');
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setSyncStatus('⚠️ Sincronização indisponível — seus dados locais estão seguros.');
+      });
   }
 
   // UI
@@ -2989,8 +3331,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const syncGerar = document.getElementById('sync-gerar');
   const syncConectar = document.getElementById('sync-conectar');
 
+  // C3: 8 caracteres alfanuméricos com crypto.getRandomValues (sem 0/O/1/l/I para evitar confusão)
   function gerarCodigo() {
-    return String(Math.floor(100000 + Math.random() * 900000));
+    const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    const buf = new Uint32Array(8);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+    else { for (let i = 0; i < 8; i++) buf[i] = Math.floor(Math.random() * alfabeto.length); }
+    let s = '';
+    for (let i = 0; i < 8; i++) s += alfabeto[buf[i] % alfabeto.length];
+    return s;
   }
 
   if (syncBtn && modalSync) {
@@ -3011,10 +3360,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (syncConectar) {
     syncConectar.addEventListener('click', async () => {
       const code = (syncCodeInput ? syncCodeInput.value : '').trim();
-      if (!/^[0-9]{6}$/.test(code)) { setSyncStatus('⚠️ Código deve ter 6 dígitos.'); return; }
+      if (!/^[A-Za-z0-9]{8}$/.test(code)) { setSyncStatus('⚠️ Código deve ter 8 caracteres (letras e números).'); return; }
       setSyncStatus('Carregando módulo de sync...');
       const client = await carregarSupabase();
       if (!client) { setSyncStatus('⚠️ Não foi possível carregar o sync. Verifique a internet.'); return; }
+      if (syncCode !== code) { try { localStorage.removeItem('sync_last_updated_v1'); } catch (_) {} }
       syncCode = code;
       localStorage.setItem('sync_code_v1', syncCode);
       setSyncStatus('Conectando...');
@@ -3023,24 +3373,52 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // B1: Desconectar — apaga só o código e remove o canal (dados locais mantidos)
+  const syncDesconectar = document.getElementById('sync-desconectar');
+  if (syncDesconectar) {
+    syncDesconectar.addEventListener('click', () => {
+      try { if (syncChannel && supabaseClient) supabaseClient.removeChannel(syncChannel); } catch (_) {}
+      syncChannel = null;
+      syncCode = '';
+      try { localStorage.removeItem('sync_code_v1'); localStorage.removeItem('sync_last_updated_v1'); } catch (_) {}
+      if (syncCodeInput) syncCodeInput.value = '';
+      setSyncStatus('Desconectado. Seus dados locais foram mantidos.');
+    });
+  }
+
   // auto-reconnect if code saved (lazy)
   if (syncCode) {
     carregarSupabase().then((client) => {
       if (client) { pullSync().then(() => subscribeSync()); }
-      else { setSyncStatus('⚠️ Sync indisponível (sem internet).'); }
+      else { setSyncStatus('⚠️ Sincronização indisponível — seus dados locais estão seguros.'); }
     });
   }
+
+  // A6: ao voltar online, re-push pendente + pull; A7: status visível offline
+  window.addEventListener('online', () => {
+    setSyncStatus('🌐 Internet de volta — sincronizando...');
+    try {
+      if (localStorage.getItem('sync_pendente_v1') === '1') {
+        localStorage.removeItem('sync_pendente_v1');
+        pushSyncNow();
+      }
+    } catch (_) {}
+    if (syncCode) pullSync();
+  });
+  window.addEventListener('offline', () => {
+    setSyncStatus('📴 Sem internet — seus dados locais estão seguros.');
+  });
 
 
   // ===== BACKUP AUTOMÁTICO =====
   function fazerBackupAuto() {
     try {
-      const data = { lista, boughtItems, priceHistory, localProducts, theme: document.body.dataset.theme || 'light', dataBackup: new Date().toISOString() };
+      const data = montarBackupCompleto(); // A10: backup completo (20 chaves + formato versionado)
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'lista-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.download = 'lista-backup-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.json'; // A11: data+hora
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3051,14 +3429,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   (function checkBackup() {
     const last = parseInt(localStorage.getItem('lastBackup_v1') || '0', 10) || 0;
+    const snooze = parseInt(localStorage.getItem('backup_snooze_v1') || '0', 10) || 0;
     const dias = (Date.now() - last) / (24 * 60 * 60 * 1000);
-    if ((dias >= 7 || !last) && Array.isArray(lista) && lista.length > 0) {
+    const diasSnooze = snooze ? (Date.now() - snooze) / (24 * 60 * 60 * 1000) : 99;
+    // A11: recusar é só um adiamento (snooze de 1 dia) — nunca marca backup como feito
+    if ((dias >= 7 || !last) && diasSnooze >= 1 && Array.isArray(lista) && lista.length > 0) {
       setTimeout(() => {
         const tempoTxt = last ? (Math.floor(dias) + ' dias') : 'muito tempo';
         if (confirm('Já faz ' + tempoTxt + ' desde o último backup. Fazer backup agora?')) {
           fazerBackupAuto();
         } else {
-          localStorage.setItem('lastBackup_v1', String(Date.now()));
+          localStorage.setItem('backup_snooze_v1', String(Date.now()));
         }
       }, 4000);
     }
@@ -3090,10 +3471,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return '<div class="sugestao-item" style="flex-wrap:wrap;">' +
         '<span>' + (emojiDe(it.nome) || '📦') + ' ' + esc(it.nome) + ' <small style="color:var(--text-secondary);">(' + (it.qtd || 0) + ' ' + (it.unidade || 'un') + (it.min ? ', mín ' + it.min : '') + ')</small>' + (baixo ? ' <strong style="color:#ef4444;">⚠️ baixo</strong>' : '') + '</span>' +
         '<div style="display:flex; gap:4px;">' +
-          '<button data-i="' + i + '" data-act="menos" class="config-btn" style="padding:2px 8px;">−</button>' +
-          '<button data-i="' + i + '" data-act="mais" class="config-btn" style="padding:2px 8px;">+</button>' +
-          (baixo ? '<button data-i="' + i + '" data-act="comprar" class="config-btn" style="padding:2px 8px; background:var(--primary-color); color:#fff; border:none;">Comprar</button>' : '') +
-          '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:2px 8px;">🗑️</button>' +
+          '<button data-i="' + i + '" data-act="menos" class="config-btn" style="padding:8px 12px; min-height:40px;">−</button>' +
+          '<button data-i="' + i + '" data-act="mais" class="config-btn" style="padding:8px 12px; min-height:40px;">+</button>' +
+          (baixo ? '<button data-i="' + i + '" data-act="comprar" class="config-btn" style="padding:8px 12px; min-height:40px; background:var(--primary-color); color:#fff; border:none;">Comprar</button>' : '') +
+          '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:8px 12px; min-height:40px;">🗑️</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -3126,14 +3507,17 @@ document.addEventListener('DOMContentLoaded', () => {
   if (despAdd) {
     despAdd.addEventListener('click', () => {
       const nome = (despNome ? despNome.value : '').trim();
-      const qtd = parseFloat(despQtd ? despQtd.value : '0') || 0;
+      const qtd = parseValorBR(despQtd ? despQtd.value : '0') || 0;
+      const despMinEl = document.getElementById('desp-min');
+      const minV = despMinEl ? parseValorBR(despMinEl.value || '1') : 1;
       if (!nome) { if (typeof showToast === 'function') showToast('Informe o nome do item.', 'warning'); return; }
       const existe = despensa.some(x => String(x.nome || '').toLowerCase() === nome.toLowerCase());
       if (existe) { if (typeof showToast === 'function') showToast('Já está na despensa.', 'info'); return; }
-      despensa.push({ nome, qtd, unidade: 'un', min: 1 });
+      despensa.push({ nome, qtd, unidade: 'un', min: (Number.isFinite(minV) && minV >= 0) ? minV : 1 });
       salvarDespensa(); renderDespensa();
       if (despNome) despNome.value = '';
       if (despQtd) despQtd.value = '';
+      if (despMinEl) despMinEl.value = '1';
       if (typeof showToast === 'function') showToast('📦 Adicionado à despensa: ' + nome, 'success');
     });
   }
@@ -3156,6 +3540,45 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   })();
 
+
+  // ===== TECLADO / SAÍDA / AVISOS (A14, M10, A8, A9) =====
+  // A14: Escape fecha o modal visível (exceto o de conferência, bloqueante por desenho)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const visiveis = Array.from(document.querySelectorAll('.modal-overlay'))
+      .filter(m => m.style.display === 'flex' || m.classList.contains('visible'));
+    const alvo = visiveis.reverse().find(m => m.id !== 'modal-conferencia');
+    if (!alvo) return;
+    if (alvo.id === 'modal-onboarding') { closeOnboarding(); return; }
+    alvo.classList.remove('visible');
+    alvo.style.display = 'none';
+  });
+  // A14: backdrop-click em Editar e na prévia de importação
+  ['modal-editar', 'modal-import-preview'].forEach((id) => {
+    const m = document.getElementById(id);
+    if (m) m.addEventListener('click', (e) => { if (e.target === m) { m.classList.remove('visible'); m.style.display = 'none'; } });
+  });
+  // M10: sair do mercado fechando a aba/app também pede confirmação quando há faltantes
+  // (o navegador mostra o aviso padrão de saída; a conferência completa aparece no botão Voltar)
+  window.addEventListener('beforeunload', (e) => {
+    if (!modoMercadoAtivo) return;
+    const faltando = (Array.isArray(lista) ? lista : []).filter(x => !x.comprado);
+    if (!faltando.length) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+  // A8/A9: avisa sobre dados corrompidos em quarentena e poda de comprados antigos
+  (function avisarQuarentenaEPoda() {
+    try {
+      const chavesQ = Object.keys(chavesQuarentena);
+      if (chavesQ.length && typeof window.showToast === 'function') {
+        window.showToast('⚠️ Dados corrompidos detectados em: ' + chavesQ.join(', ') + '. O conteúdo original foi preservado em chaves *_corrompido_* — restaure de um backup.', 'error');
+      }
+      if (window.__boughtPodados && typeof window.showToast === 'function') {
+        window.showToast('🧹 ' + window.__boughtPodados + ' compra(s) com mais de 12 meses arquivada(s) em backup local.', 'info');
+      }
+    } catch (_) {}
+  })();
 
   // ===== ANALYTICS SIMPLES (Supabase) =====
   (function registrarVisita() {

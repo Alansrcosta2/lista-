@@ -120,6 +120,7 @@ body {
 
 /* ===== CONTAINER PRINCIPAL ===== */
 .container {
+    position: relative;
     width: min(100%, 420px);
     margin: 16px auto 48px;
     padding: 24px 20px calc(96px + env(safe-area-inset-bottom, 0px));
@@ -459,17 +460,22 @@ button:hover {
 }
 
 .verde {
-    background: var(--primary-color);
+    background: #22c55e;
     color: #ffffff;
 }
 
 .amarelo {
-    background: var(--primary-color);
-    color: #ffffff;
+    background: #f59e0b;
+    color: #1f2937;
 }
 
 .roxo {
-    background: var(--primary-color);
+    background: #8b5cf6;
+    color: #ffffff;
+}
+
+.vermelho {
+    background: #ef4444;
     color: #ffffff;
 }
 
@@ -823,6 +829,7 @@ textarea:focus-visible {
 }
 
 .modal-content {
+    position: relative;
     background: var(--bg-surface);
     backdrop-filter: blur(14px);
     border: 1px solid var(--border-color);
@@ -848,6 +855,12 @@ textarea:focus-visible {
     color: var(--text-secondary);
     cursor: pointer;
     transition: color var(--transition-base);
+    padding: 8px;
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 .modal-close:hover {
     color: var(--text-primary);
@@ -964,7 +977,7 @@ button:active::after {
 .modal-maps-list .maps-fallback {
     padding: 14px 16px;
     border-radius: var(--border-radius-md);
-    background: rgba(15, 23, 42, 0.55);
+    background: var(--bg-elevated);
     border: 1px solid rgba(148, 163, 184, 0.2);
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.25s ease;
@@ -1023,7 +1036,7 @@ button:active::after {
 }
 
 .feature-card {
-    background: rgba(15, 23, 42, 0.55);
+    background: var(--bg-elevated);
     border: 1px solid rgba(99, 102, 241, 0.18);
     border-radius: 16px;
     padding: 16px;
@@ -1305,6 +1318,25 @@ body::-webkit-scrollbar-thumb:hover {
         min-height: 46px;
         padding: 10px 14px;
         font-size: 0.9rem;
+    }
+
+    /* M17: coluna Kg some quando não há item por kg; alvos de toque >= 40px */
+    #lista.lista-sem-kg th:nth-child(3),
+    #lista.lista-sem-kg td:nth-child(3) {
+        display: none;
+    }
+
+    #lista .btn-sm,
+    #lista-comprados .btn-sm {
+        min-width: 40px !important;
+        min-height: 40px !important;
+        width: 40px !important;
+        height: 40px !important;
+    }
+
+    #desp-lista .config-btn {
+        min-height: 40px;
+        padding: 8px 12px !important;
     }
 
     .modal-content {
