@@ -546,12 +546,20 @@
             <button class="modal-close" id="fechar-despensa" aria-label="Fechar">&times;</button>
             <h2>📦 Despensa (estoque de casa)</h2>
             <p style="color:var(--text-secondary); font-size:0.85rem; margin:6px 0;">Controle o que tem em casa. Quando o estoque estiver baixo, aviso para comprar. Registre a validade (opcional) e veja o que está vencendo — o botão 📅 de cada item edita a data.</p>
-            <div style="display:flex; gap:8px; margin:10px 0; flex-wrap:wrap;">
-                <input type="text" id="desp-nome" placeholder="Item (ex: arroz)" style="flex:1; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
-                <input type="number" id="desp-qtd" placeholder="Qtd" min="0" step="0.1" style="width:70px; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
-                <input type="number" id="desp-min" placeholder="Mín." min="0" step="1" value="1" title="Quantidade mínima para avisar que está acabando" style="width:60px; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
-                <input type="date" id="desp-validade" title="Validade (opcional)" style="padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
-                <button id="desp-add" class="config-btn" style="background:var(--primary-color, #6366f1); color:#fff; border:none; min-width:120px;">+</button>
+            <div style="display:flex; flex-direction:column; gap:10px; margin:10px 0;">
+                <div class="autocomplete-container">
+                    <input type="text" id="desp-nome" placeholder="Item (ex: arroz)" style="padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
+                    <div id="autocomplete-despensa-list" class="autocomplete-items"></div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <input type="number" id="desp-qtd" placeholder="Qtd" min="0" step="0.1" style="flex:1; min-width:0; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
+                    <input type="number" id="desp-min" placeholder="Mín." min="0" step="1" value="1" title="Quantidade mínima para avisar que está acabando" style="flex:1; min-width:0; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
+                    <button id="desp-add" class="config-btn" style="flex:1.2; min-width:0; background:var(--primary-color, #6366f1); color:#fff; border:none; justify-content:center;">+ Adicionar</button>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <label for="desp-validade" style="font-size:0.85rem; color:var(--text-secondary); white-space:nowrap;">Validade (opcional):</label>
+                    <input type="date" id="desp-validade" title="Validade (opcional)" style="flex:1; min-width:0; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
+                </div>
             </div>
             <div id="desp-lista" class="modal-body" style="max-height:50vh; overflow:auto;"></div>
         </div>

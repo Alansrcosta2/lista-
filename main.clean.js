@@ -3597,6 +3597,55 @@ document.addEventListener('DOMContentLoaded', () => {
   const despLista = document.getElementById('desp-lista');
   const tbDespensa = document.getElementById('tb-despensa');
 
+  // ===== Autocomplete da despensa (mesmo catálogo da lista) =====
+  const despAutocompleteList = document.getElementById('autocomplete-despensa-list');
+  let despUnidadeEscolhida = 'un';
+  const buildAutocompleteDespensa = () => {
+    if (!despAutocompleteList || !despNome) return;
+    const raw = despNome.value || '';
+    const q = normalize(raw);
+    const alias = aliasMap[q] ? normalize(aliasMap[q]) : '';
+    despAutocompleteList.innerHTML = '';
+    if (q.length < 2) { despAutocompleteList.style.display = 'none'; return; }
+    const sugestoes = getAllProducts()
+      .filter(p => {
+        const n = normalize(p.nome);
+        return n.includes(q) || (alias && n.includes(alias));
+      })
+      .sort((a, b) => {
+        const na = normalize(a.nome), nb = normalize(b.nome);
+        const pa = na.startsWith(q) ? 0 : (alias && na.startsWith(alias) ? 1 : 2);
+        const pb = nb.startsWith(q) ? 0 : (alias && nb.startsWith(alias) ? 1 : 2);
+        if (pa !== pb) return pa - pb;
+        return na.localeCompare(nb);
+      })
+      .slice(0, 8);
+    if (sugestoes.length === 0) { despAutocompleteList.style.display = 'none'; return; }
+    sugestoes.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'autocomplete-item';
+      const thumb = imgDe(p.nome);
+      const em = (p.emoji || emojiDe(p.nome) || '');
+      const media = thumb ? ('<img class="item-thumb" src="' + thumb + '" alt="" />') : (em ? ('<span class="item-emoji-badge">' + em + '</span>') : '');
+      div.innerHTML = media + '<span>' + esc(p.nome) + '</span>';
+      div.addEventListener('click', () => {
+        despNome.value = p.nome;
+        despUnidadeEscolhida = p.unidade || 'un';
+        despAutocompleteList.style.display = 'none';
+      });
+      despAutocompleteList.appendChild(div);
+    });
+    despAutocompleteList.style.display = 'block';
+  };
+  if (despNome) {
+    despNome.addEventListener('input', buildAutocompleteDespensa);
+    document.addEventListener('click', (e) => {
+      if (despAutocompleteList && !despAutocompleteList.contains(e.target) && e.target !== despNome) {
+        despAutocompleteList.style.display = 'none';
+      }
+    });
+  }
+
   // ===== Validade da despensa =====
   // Validade guardada como 'AAAA-MM-DD' no item (ou null = sem validade).
   // Só local: a despensa não sincroniza (ver modal de sync) — a validade viaja
@@ -3767,8 +3816,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (existe) { if (typeof showToast === 'function') showToast('Já está na despensa.', 'info'); return; }
       const despValEl = document.getElementById('desp-validade');
       const validade = despValEl ? normalizarValidade(despValEl.value) : null;
-      despensa.push({ nome, qtd, unidade: 'un', min: (Number.isFinite(minV) && minV >= 0) ? minV : 1, validade });
+      despensa.push({ nome, qtd, unidade: despUnidadeEscolhida || 'un', min: (Number.isFinite(minV) && minV >= 0) ? minV : 1, validade });
       salvarDespensa(); renderDespensa();
+      despUnidadeEscolhida = 'un';
       if (despNome) despNome.value = '';
       if (despQtd) despQtd.value = '';
       if (despMinEl) despMinEl.value = '1';

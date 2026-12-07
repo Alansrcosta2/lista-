@@ -157,6 +157,9 @@ Versão do app: **1.0.0** (ver `package.json`).
 - [ ] ✅ A quantidade deve mudar e o aviso de "acabando" aparece quando o estoque fica baixo
 - [ ] Adicionar um item informando a validade (campo de data)
 - [ ] ✅ A validade deve aparecer no item e os itens devem ficar ordenados pela validade mais próxima (ver item 20)
+- [ ] Digitar "arr" no campo do item
+- [ ] ✅ Deve aparecer a sugestão "🍚 Arroz"; tocar nela preenche o nome e aplica a unidade do catálogo (pacote)
+- [ ] ✅ O campo do item ocupa a largura toda; Qtd, Mín. e "+ Adicionar" ficam numa linha só; a validade fica numa linha própria com rótulo
 
 #### 15. Sincronização em tempo real (precisa de 2 celulares + internet)
 - [ ] Num celular, clicar em "🔗 Conectar casal" (botão no formulário de planejamento, **não** no menu ⋯) → "Gerar código"
