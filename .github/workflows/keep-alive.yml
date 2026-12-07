@@ -1,0 +1,36 @@
+name: Keep Supabase alive
+
+on:
+  schedule:
+    # A cada 4 dias, às 06:17 UTC (o plano free pausa após 7 dias sem atividade)
+    - cron: '17 6 */4 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keepalive:
+    name: Leitura real no banco
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ler lista_compras_sync via REST (3 tentativas)
+        run: |
+          URL="https://khuhgcoivsmzttrarxpb.supabase.co"
+          KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtodWhnY29pdnNtenR0cmFyeHBiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyOTk2MDgsImV4cCI6MjEwODg3NTYwOH0.jEWCa3qElqz8v4RXr6CGgXJjiJeEQ8vS6kfJzGpK7YQ"
+          for i in 1 2 3; do
+            code=$(curl -s -o /tmp/resp.json -w "%{http_code}" --max-time 30 \
+              "$URL/rest/v1/lista_compras_sync?select=*&limit=1" \
+              -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            echo "Tentativa $i/3 — HTTP $code"
+            if [ "$code" = "200" ] || [ "$code" = "206" ]; then
+              echo "OK: leitura real no banco feita com sucesso."
+              exit 0
+            fi
+            if [ "$code" = "540" ]; then
+              echo "::error::Projeto Supabase PAUSADO (HTTP 540). Restaure manualmente no painel do Supabase — o workflow não despausa."
+              exit 1
+            fi
+            if [ "$i" -lt 3 ]; then sleep 30; fi
+          done
+          echo "::error::Falha na leitura do Supabase (último HTTP: $code). Resposta: $(head -c 300 /tmp/resp.json)"
+          exit 1
