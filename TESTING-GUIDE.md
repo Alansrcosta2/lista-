@@ -1,174 +1,185 @@
-# 🧪 Guia de Testes - Lista+ v2.1
+# 🧪 Guia de Testes - Lista+ v1.0.0
+
+Versão do app: **1.0.0** (ver `package.json`).
 
 ## ⚡ Teste Rápido (5 minutos)
 
 ### 1. Abrir o App
-- Abra `index.html` no navegador (Edge/Chrome)
+- Suba um servidor local na pasta do projeto:
+  ```bash
+  npm run dev      # ou: npm run preview
+  ```
+  e abra o endereço mostrado no terminal (ex.: `http://localhost:5173`)
 - ✅ Deve carregar sem erros no console (F12)
 
-### 2. Testar Entrada por Voz 🎤
-1. Clique no botão 🎤 ao lado de "Adicionar"
-2. Permitir acesso ao microfone
-3. Fale: "banana e maçã e leite"
-4. ✅ Deve adicionar 3 itens à lista
+> Não abra `index.html` direto no navegador (`file://`): os scripts são módulos ES (`type="module"`) e são bloqueados por CORS nesse modo — o app nem inicia.
 
-**Se der erro**: Verifique se permitiu o microfone
+### 2. Adicionar item com autocomplete
+1. Digite "arroz" no campo "Nome do Produto"
+2. ✅ Devem aparecer sugestões do catálogo (726 produtos)
+3. Clique numa sugestão
+4. Clique "Adicionar Produto"
+5. ✅ O item deve aparecer na lista
 
-### 3. Testar Campo de Notas 📝
-1. Digite um produto: "Banana"
-2. No campo "📝 Notas": "Preferir orgânicas"
-3. Clique "Adicionar"
-4. ✅ Nota deve aparecer salva (verificar no localStorage)
+### 3. Total oculto no planejamento
+- [ ] Estar no modo planejamento
+- [ ] ✅ **NÃO** deve mostrar "Total da compra"
+- [ ] Clicar "Ir para Mercado"
+- [ ] ✅ Agora deve mostrar o total
 
-### 4. Testar Indicador Offline 📡
-1. Abrir console (F12)
-2. Aba Network → Offline (checkbox)
-3. ✅ Deve aparecer "📡 Modo Offline" no canto superior direito
-4. Desmarcar Offline
-5. ✅ Deve mostrar "✅ Online" e desaparecer em 3s
+### 4. Marcar item como comprado
+1. No Modo Mercado, toque num item da lista (nome + qtd preenchem o formulário)
+2. Digite o preço e clique "Marcar como Comprado"
+3. ✅ O item deve ir para a seção "Itens comprados"
+4. ✅ O total da compra deve atualizar em tempo real
 
-### 5. Testar Notificações 🔔
-1. Aguardar 5 segundos após abrir
-2. Deve aparecer botão "🔔 Ativar Notificações"
-3. Clicar e permitir
-4. ✅ Deve mostrar notificação de confirmação
+### 5. Toast de erro
+1. Clique "Adicionar Produto" sem digitar nenhum nome
+2. ✅ Deve mostrar um toast vermelho com erro
 
-### 6. Testar Atalhos ⌨️
-1. Pressione `Ctrl+N`
-2. ✅ Deve focar no campo "Nome do produto"
-3. Pressione `Ctrl+M`
-4. ✅ Deve ir para Modo Mercado
-5. Pressione `ESC`
-6. ✅ Deve fechar modais abertos
+> O toast de **erro** funciona. Os toasts de **sucesso** (ao adicionar item ou exportar dados) estão silenciados de propósito no código — não espere toast verde nesses casos.
+
+### 6. Tema claro/escuro
+1. Clique no botão de tema (🌙/☀️) no cabeçalho
+2. ✅ O tema deve alternar e o ícone trocar
+3. Recarregue a página
+4. ✅ O tema escolhido deve ser mantido
 
 ---
 
 ## 🔍 Teste Completo (15 minutos)
 
-### Correções Originais (11)
+### Fluxos principais (18)
 
-#### 1. Editar Pendências
+#### 1. Pendências de peso
 - [ ] Adicionar produto "Banana" com unidade "kg"
-- [ ] Ir para mercado, selecionar e marcar comprado
-- [ ] **NÃO** informar peso
-- [ ] Clicar "Editar pendências"
-- [ ] ✅ Item deve ser selecionado, foco no peso
+- [ ] Ir para mercado, selecionar o item e marcar comprado
+- [ ] **NÃO** informar peso (ou clicar "Finalizar peso depois")
+- [ ] ✅ O item deve ficar como pendência de peso (total 0, com aviso)
+- [ ] Clicar no filtro "Pendências"
+- [ ] ✅ Só os itens com peso pendente devem aparecer
+- [ ] Tocar no item, preencher o peso e confirmar
+- [ ] ✅ A pendência deve ser resolvida e o total atualizado
 
-#### 2. Total Oculto no Planejamento
+#### 2. Total oculto no planejamento
 - [ ] Estar no modo planejamento
 - [ ] ✅ **NÃO** deve mostrar "Total da compra"
 - [ ] Ir para mercado
 - [ ] ✅ Agora deve mostrar o total
 
-#### 3. Modal de Busca Limpo
-- [ ] Ir para mercado → "Buscar produto online"
-- [ ] Digitar "coca cola" e buscar
-- [ ] Fechar modal
-- [ ] Abrir novamente
-- [ ] ✅ Campos devem estar vazios
-
-#### 4. Busca Online
-- [ ] "Buscar produto online"
-- [ ] Digitar "coca cola"
-- [ ] ✅ Deve retornar resultados
-
-#### 5. Exportar Dados
+#### 3. Exportar dados
 - [ ] Menu ⋯ → Exportar Dados
-- [ ] ✅ Deve baixar JSON ou abrir compartilhar
-- [ ] ✅ Deve mostrar toast verde "✅ Dados exportados"
+- [ ] ✅ Deve baixar um arquivo JSON (ou abrir o compartilhamento no celular)
+- [ ] O arquivo deve conter lista, comprados, preços e base local
+- [ ] ⚠️ Não espere toast verde "✅ Dados exportados": o download acontece em silêncio (o toast de sucesso está comentado no código)
 
-#### 6. Sistema de Feedback
+#### 4. Sistema de feedback
 - [ ] Tentar adicionar item sem nome
 - [ ] ✅ Deve mostrar toast vermelho com erro
 - [ ] Adicionar item válido
-- [ ] ✅ Deve mostrar toast verde de sucesso
+- [ ] ✅ O item entra na lista (sem toast verde — os toasts de sucesso estão silenciados de propósito)
 
-#### 7. Tooltips
-- [ ] Passar mouse sobre "Editar pendências"
-- [ ] ✅ Deve aparecer tooltip explicativo
-- [ ] Passar mouse sobre "🎤"
-- [ ] ✅ Tooltip deve explicar entrada por voz
-
-#### 8. Comprados Filtrados
+#### 5. Comprados filtrados
 - [ ] Adicionar produto no planejamento
 - [ ] Ir para mercado, marcar como comprado
 - [ ] Voltar para planejamento
-- [ ] ✅ Produto **NÃO** deve aparecer
+- [ ] ✅ Produto **NÃO** deve aparecer na lista de planejamento
 
-#### 9. Ver Lista no Modal
-- [ ] Adicionar alguns produtos
-- [ ] "Buscar produto online"
-- [ ] Clicar "📋 Ver minha lista"
-- [ ] ✅ Deve mostrar produtos da lista
+#### 6. Toggle da seção de comprados
+- [ ] Marcar ao menos um item como comprado
+- [ ] Clicar no botão "Itens comprados ▼" (abaixo da tabela)
+- [ ] ✅ A tabela de comprados deve aparecer; clicar de novo deve recolhê-la
+- [ ] ⚠️ Não existe botão "▼ Ocultar" para a tabela principal — o único toggle é o da seção de comprados
 
-#### 10. Toggle Tabela
-- [ ] Clicar botão "▼ Ocultar" acima da tabela
-- [ ] ✅ Tabela deve desaparecer, botão vira "▶ Mostrar"
-- [ ] Clicar novamente
-- [ ] ✅ Tabela deve aparecer
+#### 7. Abrir listas salvas
+- [ ] Salvar a lista atual com o botão "💾 Salvar Lista" (na barra abaixo do formulário) e dar um nome
+- [ ] Clicar em "📂 Abrir Lista"
+- [ ] ✅ Deve abrir o modal de listas salvas com a lista que você salvou
+- [ ] Clicar nela para carregar
+- [ ] ✅ A lista deve ser carregada
 
-#### 11. Botão Comprados Salvos
-- [ ] Rolar até o final da página
-- [ ] ✅ Deve ter botão "Abrir Comprados Salvos"
-- [ ] Clicar nele
-- [ ] ✅ Deve abrir modal de listas
+> O botão "Abrir Comprados Salvos" existe no código, mas está numa barra oculta — use sempre "📂 Abrir Lista".
 
----
+#### 8. Modo Mercado completo
+- [ ] Ir para Mercado
+- [ ] Selecionar um item por kg, digitar preço e peso
+- [ ] ✅ O total deve ser preço × peso
+- [ ] Usar os filtros "Todos" / "Por kg" / "Pendências"
+- [ ] ✅ Cada filtro deve mostrar só os itens correspondentes
+- [ ] No campo de preço, verificar a dica "Última: R$ X/kg" (último preço pago, quando houver histórico)
 
-### Melhorias Gratuitas (8)
+#### 9. Orçamento com teto + alerta
+- [ ] No Modo Mercado, digitar um teto no campo "Orçamento (R$)"
+- [ ] Adicionar itens até passar do teto
+- [ ] ✅ Deve aparecer o alerta "Acima do orçamento" em vermelho no total
+- [ ] Recarregar a página e ir ao mercado
+- [ ] ✅ O teto deve ter sido mantido
 
-#### 12. Entrada por Voz 🎤
-- [ ] Clicar botão 🎤
-- [ ] ✅ Deve ficar vermelho e pulsar
-- [ ] Falar: "arroz e feijão e óleo"
-- [ ] ✅ Deve adicionar 3 itens
-- [ ] ✅ Deve mostrar toast de confirmação
+#### 10. Relatórios + gráfico + CSV
+- [ ] Menu ⋯ → Configurações → botão "📊 Abrir Relatórios"
+- [ ] ✅ Deve mostrar os gastos por categoria (7/30/90 dias ou tudo)
+- [ ] ✅ O gráfico de barras deve aparecer
+- [ ] Exportar o CSV
+- [ ] ✅ O arquivo deve conter os totais por categoria
+- [ ] ⚠️ Os rótulos do gráfico são cortados em 8 caracteres ("Frios e Laticínios" vira "Frios e ") — comportamento conhecido, não é erro de teste
 
-#### 13. Campo de Notas 📝
-- [ ] Adicionar "Leite", nota: "Sem lactose"
-- [ ] ✅ Deve salvar no localStorage
-- [ ] Verificar console: `localStorage.getItem('shoppingList_v3')`
-- [ ] ✅ Item deve ter propriedade "notes"
+#### 11. Rollover + conferência antes de sair
+- [ ] No mercado, marcar alguns itens como comprados e deixar outros sem comprar
+- [ ] Clicar "Voltar para Planejamento"
+- [ ] ✅ Deve aparecer a conferência listando o que faltou
+- [ ] Clicar "Sair assim mesmo"
+- [ ] ✅ Os comprados saem da lista; os não comprados voltam na próxima compra (rollover)
 
-#### 14. Swipe para Deletar ⚡
-**Mobile/Touch apenas**
-- [ ] Deslizar item para esquerda
-- [ ] ✅ Deve pedir confirmação
-- [ ] Confirmar
-- [ ] ✅ Item deve ser deletado
+#### 12. Repetir última compra e Itens esquecidos
+- [ ] Menu ⋯ → "🔁 Repetir última compra"
+- [ ] ✅ Os itens da última compra devem voltar para a lista
+- [ ] Menu ⋯ → "❓ Itens esquecidos"
+- [ ] ✅ Devem aparecer os itens da última compra que não estão na lista atual
+- [ ] Clicar "+ lista" num item esquecido
+- [ ] ✅ O item deve entrar na lista atual
 
-#### 15. Notificações Web 🔔
-- [ ] Aguardar botão flutuante aparecer (5s)
-- [ ] Clicar "🔔 Ativar Notificações"
-- [ ] Permitir no navegador
-- [ ] ✅ Notificação deve aparecer
-- [ ] ✅ Botão desaparece
+#### 13. Modo rápido
+- [ ] Menu ⋯ → "⚡ Modo rápido"
+- [ ] Digitar um item por linha (ex.: "Arroz 2", "Feijão 1 kg")
+- [ ] Clicar "Adicionar todos"
+- [ ] ✅ Todos os itens devem entrar na lista de uma vez
+- [ ] ✅ Linhas vazias e itens já na lista devem ser ignorados
 
-#### 16. QR Code 📱
-**Preparado, não ativo ainda**
-- [ ] Verificar no console: `typeof QRCode`
-- [ ] ✅ Deve retornar "function" (biblioteca carregada)
+#### 14. Despensa
+- [ ] Clicar no botão "📦 Despensa"
+- [ ] Adicionar um item com quantidade
+- [ ] ✅ O item deve aparecer no estoque de casa
+- [ ] Usar os botões − / + para ajustar a quantidade
+- [ ] ✅ A quantidade deve mudar e o aviso de "acabando" aparece quando o estoque fica baixo
 
-#### 17. Atalhos de Teclado ⌨️
-- [ ] `Ctrl+N` → ✅ Foca campo nome
-- [ ] `Ctrl+M` → ✅ Modo mercado
-- [ ] `Ctrl+P` → ✅ Volta planejamento
-- [ ] `ESC` → ✅ Fecha modais
+#### 15. Sincronização em tempo real (precisa de 2 celulares + internet)
+- [ ] Num celular, clicar em "🔗 Conectar casal" (botão no formulário de planejamento, **não** no menu ⋯) → "Gerar código"
+- [ ] **Os dois** digitam o mesmo código de 8 caracteres
+- [ ] **Os dois** clicam em "Conectar"
+- [ ] ✅ A lista ativa deve sincronizar em tempo real entre os dois
+- [ ] ⚠️ Só a **lista ativa** sincroniza: itens comprados, histórico de preços e despensa ficam locais e **não** aparecem no outro celular
 
-#### 18. Estilos para Notas 👁️
-- [ ] Adicionar produto com nota
-- [ ] ✅ Nota deve aparecer com ícone 📝
-- [ ] ✅ Fonte menor, itálico
-- [ ] ✅ Animação suave
+#### 16. Importar dados com prévia
+- [ ] Exportar os dados (item 3) para ter um arquivo
+- [ ] Menu ⋯ → Importar Dados e escolher o arquivo
+- [ ] ✅ Deve aparecer a prévia com as contagens do que será importado
+- [ ] Escolher o modo "Merge" e aplicar
+- [ ] ✅ Os dados devem ser juntados sem apagar a lista atual
+- [ ] ⚠️ No modo "replace", seções ausentes no arquivo são apagadas — confira a prévia antes de aplicar
 
-#### 19. Modo Offline Melhorado 📡
-- [ ] Abrir Dev Tools (F12)
-- [ ] Network → Marcar "Offline"
-- [ ] ✅ Indicador "📡 Modo Offline" aparece
-- [ ] Adicionar item offline
-- [ ] Desmarcar "Offline"
-- [ ] ✅ Indicador "✅ Online" aparece
-- [ ] ✅ Toast "Sincronizando..."
+#### 17. Fotos de produto
+- [ ] Tocar no botão ✏️ (editar) de um item da lista
+- [ ] Clicar em "📷 Tirar foto" e tirar/escolher uma foto
+- [ ] ✅ A miniatura da foto deve aparecer no modal de edição
+- [ ] Salvar e reabrir a edição
+- [ ] ✅ A foto deve ter sido mantida
+
+#### 18. Lojas próximas / Mapas (precisa de localização)
+- [ ] Clicar no botão de mapas (📍) no cabeçalho
+- [ ] Permitir a localização quando o navegador pedir
+- [ ] ✅ Deve mostrar os supermercados próximos
+- [ ] Clicar num deles
+- [ ] ✅ Deve abrir o Google Maps externo com a rota
 
 ---
 
@@ -176,21 +187,27 @@
 
 ### Console (F12)
 - [ ] ✅ Sem erros vermelhos
-- [ ] ✅ Scripts carregados: produtos.js, main.clean.js, lista-handlers.js, free-features.js, free-features-extra.js, offline-mode.js
+- [ ] ✅ Scripts carregados: **só** `produtos.js` e `main.clean.js` (são os dois únicos scripts do app)
 
 ### LocalStorage
 ```javascript
 // Verificar dados no console
 localStorage.getItem('shoppingList_v3')
-localStorage.getItem('boughtItems_v2')
-localStorage.getItem('priceHistory_v1')
+localStorage.getItem('boughtItems_v3')
+localStorage.getItem('priceHistory_v3')
 ```
 - [ ] ✅ Dados devem estar salvos corretamente
+- [ ] Outras chaves do app: `despensa_v1`, `budget_v1`, `sync_code_v1`, `savedLists_v3`, `savedPurchases_v1`, `ultimaCompra_v1`
 
 ### Permissões
-- [ ] ✅ Microfone permitido (para voz)
-- [ ] ✅ Notificações permitidas
 - [ ] ✅ Localização permitida (para mapas)
+- [ ] Não há pedido de microfone nem de notificações: o app não tem entrada por voz nem notificações
+
+### Offline
+- [ ] Ativar modo avião (ou DevTools → Network → Offline)
+- [ ] ✅ A lista continua funcionando: adicionar, editar e marcar comprados funcionam offline (tudo é localStorage)
+- [ ] ⚠️ Não há indicador "📡 Modo Offline" nem toast "Sincronizando..." ao voltar online — o app não mostra status de rede
+- [ ] ⚠️ Sincronização e mapas precisam de internet e ficam indisponíveis offline
 
 ---
 
@@ -199,24 +216,29 @@ localStorage.getItem('priceHistory_v1')
 Se tiver Android/iOS:
 
 1. **PWA Install**
-   - [ ] Menu → Instalar aplicativo
-   - [ ] ✅ Deve adicionar à tela inicial
+   - **Android:** aguardar o botão 📲 aparecer no cabeçalho e tocar nele
+     - [ ] ✅ Deve adicionar à tela inicial
+     - [ ] O botão só aparece depois que o navegador oferece a instalação; se não aparecer, o app ainda funciona no navegador
+   - **iOS:** no Safari, Compartilhar → Adicionar à Tela de Início
+     - [ ] ✅ Deve criar o atalho na tela inicial (o botão 📲 não existe no iOS)
 
-2. **Swipe Gestures**
-   - [ ] Deslizar items
-   - [ ] ✅ Deve deletar
-
-3. **Offline Mode**
+2. **Offline Mode**
    - [ ] Ativar modo avião
-   - [ ] ✅ App deve continuar funcionando
+   - [ ] ✅ App deve continuar funcionando (lista local)
+
+3. **Tabela em tela pequena**
+   - [ ] Em 360 px, a tabela rola horizontalmente dentro da tela (não estoura a largura)
+   - [ ] ⚠️ Não existe gesto de swipe para deletar — para excluir, use o botão 🗑️/lixeira do item
 
 ---
 
 ## 🎯 Resultado Esperado
 
-**Tudo funcionando**: 19/19 ✅  
-**Alguns problemas**: Anote quais falharam  
+**Tudo funcionando**: 24/24 ✅ (6 do teste rápido + 18 do teste completo)
+**Alguns problemas**: Anote quais falharam
 **Muitos erros**: Verifique console do navegador
+
+> Os itens 15 (sincronização) e 18 (mapas) só podem ser testados com 2 celulares e com localização permitida, respectivamente. Se não der para testá-los agora, o resultado é "22/22 ✅ + 2 pendentes de teste".
 
 ---
 
@@ -235,16 +257,30 @@ Se tiver Android/iOS:
 ## ✅ Checklist Visual Rápido
 
 ```
-[ ] App abre sem erro
-[ ] 🎤 Botão de voz aparece
-[ ] 📝 Campo de notas presente
-[ ] 📡 Indicador offline funciona
-[ ] 🔔 Botão notificações aparece
-[ ] ⌨️ Atalhos funcionam
-[ ] 💬 Toasts aparecem coloridos
+[ ] App abre sem erro (via npm run dev / preview)
+[ ] Autocomplete aparece ao digitar
+[ ] Toast vermelho de erro aparece ao adicionar sem nome
+[ ] Total aparece só no Modo Mercado
+[ ] Seção "Itens comprados" abre e fecha
 [ ] 💾 Dados salvam no localStorage
+[ ] 📲 Botão de instalar aparece (Android, quando oferecido)
+[ ] 📦 Despensa, ⚡ Modo rápido e 🔁 Repetir última compra estão no menu/tela
 ```
 
 **Tempo estimado**: 15-20 minutos para teste completo
 
 Boa sorte! 🚀
+
+---
+
+## 🗑️ Itens removidos deste guia (não existem no app)
+
+Estes testes estavam na versão anterior do guia e foram removidos porque os recursos não existem no código — quem os seguisse concluiria, errado, que o app estava quebrado:
+
+- Entrada por voz (🎤), campo de notas (📝), indicador offline ("📡 Modo Offline" / "✅ Online"), notificações (🔔), atalhos de teclado (Ctrl+N/M/P, ESC), QR Code, swipe para deletar, estilos para notas
+- "Buscar produto online" e "Ver minha lista" (o modal de busca foi removido da UI)
+- Tooltips sobre botões (não há `data-tooltip` no app; só `title=` nativos)
+- Botão "Editar pendências" (não existe; o fluxo real é filtro "Pendências" → tocar no item → preencher peso — ver item 1)
+- Botão "▼ Ocultar" da tabela principal (não existe; só o toggle da seção de comprados — ver item 6)
+- Botão "Abrir Comprados Salvos" no fim da página (existe, mas está numa barra oculta; use "📂 Abrir Lista" — ver item 7)
+- Verificação de scripts que não existem (`lista-handlers.js`, `free-features.js`, `free-features-extra.js`, `offline-mode.js`) e de chaves antigas de localStorage (`boughtItems_v2`, `priceHistory_v1`)

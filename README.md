@@ -1,33 +1,76 @@
 # Lista + – Lista de Compras Inteligente
 
+Versão **1.0.0** (ver `package.json`).
+
 ## 🌟 Visão geral
-PWA completo para planejar, comprar e controlar gastos no mercado. Funciona **100% offline**, instalável como app no celular. Sincronização em tempo real entre celulares (Android + iPhone) via código de 6 dígitos.
+PWA completo para planejar, comprar e controlar gastos no mercado. A lista funciona offline, instalável como app no celular. Sincronização em tempo real entre celulares (Android + iPhone) via código de 8 caracteres.
+
+> ⚠️ A lista em si funciona offline depois da primeira visita, mas sincronização, mapas e fontes precisam de internet — por isso o app não é "100% offline".
 
 ## 📦 Tecnologias
 - **HTML5 / CSS3 / JavaScript** – estrutura, estilos, lógica
 - **localStorage** – dados ficam no dispositivo
 - **Supabase** (plano grátis) – sincronização em tempo real entre celulares
 - **Capacitor** – build Android (opcional)
+- **Vite** – servidor de desenvolvimento e build (`npm run dev`, `npm run build`, `npm run preview`)
 
 ## 🛠️ Recursos
-- Lista de compras com autocomplete (707 produtos) e unidade sugerida (kg/un/pacote)
+- Lista de compras com autocomplete (**726 produtos**) e unidade do catálogo
 - Modo Mercado: registrar preço, qtd real, kg, marcar comprado, total em tempo real
 - Pendências de peso (itens por kg não pesados)
-- Histórico de preços ("quanto paguei da última vez")
+- Histórico de preços ("quanto paguei da última vez") — consulte pelo botão 📈 no modo mercado
 - Relatórios por categoria + gráfico + exportar CSV
-- Unidade inteligente (aprende com seu histórico)
 - Sugestões de recompra por recorrência
 - Rollover: itens não comprados voltam na próxima compra
 - Conferência antes de sair (avisa o que faltou)
 - Orçamento com teto de gasto + alerta
-- Sincronização em tempo real (código de 6 dígitos)
-- Backup automático a cada 7 dias + exportar/importar
+- Sincronização em tempo real (código de 8 caracteres) — sincroniza a lista ativa; comprados, histórico de preços e despensa ficam locais
+- Lembrete de backup a cada 7 dias (download manual) — backup completo: lista, comprados, preços, despensa, listas salvas, orçamento e mais — + exportar/importar
+- Despensa (estoque de casa, com aviso quando está acabando)
+- Lojas próximas / Mapas (supermercados próximos, abre o Google Maps)
+- Fotos de produto (tirar foto no botão ✏️ de editar)
+- Modo rápido (vários itens de uma vez, um por linha)
+- Repetir última compra
+- Itens esquecidos (itens da última compra que não estão na lista atual)
+- Salvar / Abrir listas
 - Tema claro/escuro, PWA offline, instalável
 
+## ▶️ Como rodar localmente
+```bash
+npm install
+npm run dev      # servidor de desenvolvimento
+# ou
+npm run preview  # serve o build de produção
+```
+> Não abra `index.html` direto no navegador (`file://`): os scripts são módulos ES (`type="module"`) e são bloqueados por CORS nesse modo — o app nem inicia. Use sempre um servidor local.
+
+## 📲 Instalação como app (PWA)
+- **Android:** quando o botão 📲 aparecer no cabeçalho, toque nele para instalar. Ele só aparece depois que o navegador oferece a instalação (`beforeinstallprompt`).
+- **iPhone:** no Safari, toque em **Compartilhar → Adicionar à Tela de Início** (o Safari não mostra o botão 📲).
+
 ## 📤 Sincronização (casal)
-1. Um dos celulares: "🔗 Conectar casal" → "Gerar código" → anotar os 6 dígitos
-2. Outro celular: "Conectar casal" → digitar o mesmo código → "Conectar"
-3. A partir daí, a lista sincroniza em tempo real. Dados ficam no Supabase (privado).
+O botão é o **"🔗 Conectar casal"**, no formulário de planejamento (não fica no menu ⋯).
+
+1. Um dos celulares: "🔗 Conectar casal" → "Gerar código" → anotar os 8 caracteres (ou enviar por WhatsApp)
+2. **Os dois** digitam o mesmo código
+3. **Os dois** clicam em "Conectar"
+4. A partir daí, a lista ativa sincroniza em tempo real. Comprados, histórico de preços e despensa **não** sincronizam — ficam só no celular onde foram registrados.
+
+Dados ficam no Supabase — a privacidade depende das regras de acesso (RLS) configuradas no projeto. Sem RLS confirmado no painel do Supabase, não dá para afirmar que os dados são privados.
+
+> Alternativa sem internet: Menu ⋯ → Exportar Dados, enviar o arquivo pelo WhatsApp e importar no outro celular (modo "Merge" junta as listas sem apagar nada).
+
+## 🤖 Build Android (opcional)
+Não há pasta `android/` no repo. Para gerar o projeto nativo:
+
+```bash
+npm run build
+npx cap add android
+npx cap sync
+npx cap open android   # abre no Android Studio para compilar/instalar
+```
+
+O `capacitor.config.json` aponta `webDir: "dist"` (o build do Vite).
 
 ## 📄 Licença
 MIT – livre para uso, modificação e distribuição.
