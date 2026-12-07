@@ -1841,6 +1841,8 @@ document.addEventListener('DOMContentLoaded', () => {
     els.tabela.querySelectorAll('tr.linha-item').forEach(tr => {
       tr.addEventListener('click', () => {
         if (!modoMercadoAtivo) return;
+        // Saiu da edição de um comprado: agora é uma compra nova, não edição
+        editingBoughtIndex = null;
         selecionado = Number(tr.dataset.i);
         const item = lista[selecionado];
         els.nomeMercado.value = item ? item.nome : '';
@@ -1872,6 +1874,28 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Subtotal do item que está sendo digitado no mercado (prévia ao vivo do total).
+  // Espelha a conta do "Marcar como Comprado": kg usa peso (ou o total digitado),
+  // os demais usam preço × quantidade.
+  function subtotalAtual() {
+    if (selecionado === null && editingBoughtIndex === null) return 0;
+    const preco = parseValorBR(els.valorMercado ? els.valorMercado.value : '');
+    if (!Number.isFinite(preco) || preco <= 0) return 0;
+    const qtd = parseValorBR(document.getElementById('qtd-mercado')?.value || '');
+    const peso = parseValorBR(els.pesoMercado?.value || '') || 0;
+    const totalInformado = parseValorBR(document.getElementById('total-mercado')?.value || '') || 0;
+    const it = selecionado !== null ? lista[selecionado] : null;
+    const uni = ((it && it.unidade) || '').toLowerCase();
+    const isKg = (uni === 'kg') || !!(els.compraKg && els.compraKg.checked);
+    if (isKg) {
+      if (peso > 0) return Math.round(preco * peso * 100) / 100;
+      if (totalInformado > 0) return Math.round(totalInformado * 100) / 100;
+      return 0;
+    }
+    const q = Number.isFinite(qtd) && qtd > 0 ? qtd : (it && it.qtd ? it.qtd : 1);
+    return Math.round(preco * q * 100) / 100;
+  }
+
   function atualizarInfoMercado() {
     // Ocultar completamente no modo planejamento (problema #2)
     if (!modoMercadoAtivo) {
@@ -1887,6 +1911,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const faltamKg = lista.filter(i => !i.comprado && String(i.unidade || '').toLowerCase() === 'kg').length;
     const pendenciasPeso = sessao.filter(x => (x.unidade || '').toLowerCase() === 'kg' && x.peso == null).length;
     const total = Math.round(sessao.reduce((s, i) => s + (i.total || 0), 0) * 100) / 100;
+    // Prévia ao vivo: soma o subtotal do item sendo digitado (antes de confirmar a compra).
+    // Editando um comprado, conta só a diferença (o total antigo já está na sessão).
+    let previa = 0;
+    if (editingBoughtIndex !== null && boughtItems[editingBoughtIndex]) {
+      const antigo = Number(boughtItems[editingBoughtIndex].total) || 0;
+      previa = subtotalAtual() - antigo;
+    } else if (selecionado !== null) {
+      previa = subtotalAtual();
+    }
+    const totalExibido = Math.round((total + previa) * 100) / 100;
     const listaVazia = (!Array.isArray(lista) || lista.length === 0) && sessao.length === 0;
     const parts = [];
     if (faltam > 0) parts.push('Faltam ' + faltam + ' item(ns)');
@@ -1902,9 +1936,11 @@ document.addEventListener('DOMContentLoaded', () => {
         els.totalCompra.textContent = '';
         els.totalCompra.style.color = '';
       } else {
-        let txt = 'Total: ' + fmt(total);
+        let txt = 'Total: ' + fmt(totalExibido);
+        if (previa > 0) txt += ' (inclui ' + fmt(previa) + ' deste item)';
+        else if (previa < 0) txt += ' (ajuste de ' + fmt(previa) + ' neste item)';
         if (budget > 0) {
-          const restante = Math.round((budget - total) * 100) / 100;
+          const restante = Math.round((budget - totalExibido) * 100) / 100;
           if (restante < 0) {
             txt += '  ⚠️ Acima do orçamento em ' + fmt(Math.abs(restante));
             els.totalCompra.style.color = '#ef4444';
@@ -1985,8 +2021,8 @@ document.addEventListener('DOMContentLoaded', () => {
           if (els.formMercado) els.formMercado.style.display = '';
           if (els.quickFilters) els.quickFilters.style.display = 'none';
           els.nomeMercado.value = it.nome || '';
-          els.valorMercado.value = typeof it.preco === 'number' ? String(it.preco) : '';
-          if (els.pesoMercado) els.pesoMercado.value = it.unidade === 'kg' && it.peso != null ? String(it.peso) : '';
+          els.valorMercado.value = typeof it.preco === 'number' ? (Math.round(it.preco * 100) / 100).toFixed(2) : '';
+          if (els.pesoMercado) els.pesoMercado.value = it.unidade === 'kg' && it.peso != null ? String(Math.round(Number(it.peso) * 1000) / 1000) : '';
           const qf = document.getElementById('qtd-mercado'); if (qf) qf.value = it.unidade !== 'kg' && it.qtd != null ? String(it.qtd) : '';
           if (els.compraKg) els.compraKg.checked = (String(it.unidade || '').toLowerCase() === 'kg');
           els.valorMercado && els.valorMercado.focus();
@@ -2090,8 +2126,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (els.modoMercado) {
     els.modoMercado.addEventListener('click', () => {
-      modoMercadoAtivo = true; selecionado = null;
-      if (!sessaoInicio) {
+      modoMercadoAtivo = true; selecionado = null; editingBoughtIndex = null;
+      // Sessão nova só se não houver sessão ou se a sessão for de outro dia
+      // (não soma compras antigas no total); sair e voltar no mesmo dia mantém o total.
+      const inicioDia = sessaoInicio ? new Date(sessaoInicio) : null;
+      const hoje = new Date();
+      const mesmoDia = inicioDia && inicioDia.getFullYear() === hoje.getFullYear() && inicioDia.getMonth() === hoje.getMonth() && inicioDia.getDate() === hoje.getDate();
+      if (!sessaoInicio || !mesmoDia) {
         sessaoInicio = Date.now();
         try { localStorage.setItem('sessaoInicio_v1', String(sessaoInicio)); } catch (_) { }
       }
@@ -2122,10 +2163,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function sairDoMercado() {
     // "última compra" = somente os itens desta sessão (boughtItems guarda o histórico)
     const compradosSessao = itensDaSessao();
-    modoMercadoAtivo = false; selecionado = null;
-    // encerra a sessão: o próximo "Modo Mercado" começa um total novo
-    sessaoInicio = 0;
-    try { localStorage.removeItem('sessaoInicio_v1'); } catch (_) { }
+    modoMercadoAtivo = false; selecionado = null; editingBoughtIndex = null;
+    // A sessão NÃO é encerrada ao sair do mercado: o total da compra atual
+    // continua valendo quando voltar (antes zerava). Uma sessão nova só
+    // começa no dia seguinte (ver entrada no Modo Mercado) ou ao apagar a lista.
     // rollover: itens comprados saem da lista ativa (já salvos em boughtItems); não comprados ficam
     if (compradosSessao.length) {
       ultimaCompra = compradosSessao.slice();
@@ -2143,6 +2184,7 @@ document.addEventListener('DOMContentLoaded', () => {
     quickFilter = 'all';
     [els.qfAll, els.qfKg, els.qfPending].forEach(b => { if (b) b.classList.toggle('qf-active', b === els.qfAll); });
     salvar(); render(); atualizarInfoMercado();
+    try { atualizarSugestoes(); } catch (_) { } // "Hora de recomprar" atualiza ao voltar ao planejamento
     console.log('[mercado] desativado (rollover aplicado)');
   }
 
@@ -2156,9 +2198,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (els.adicionarComprado) {
     els.adicionarComprado.addEventListener('click', () => {
+      // Guarda: só edita o comprado se o nome do formulário for o mesmo do
+      // comprado selecionado; senão o índice está sujo (ex.: clicou num
+      // comprado, depois escolheu outro item) e o clique vira compra nova.
+      // Sem isso, o 1º clique editava o comprado antigo por engano e
+      // corrompia o preço/total dele (o Arroz de R$ 51,80 virou R$ 9,00).
+      if (editingBoughtIndex !== null) {
+        const cur0 = boughtItems[editingBoughtIndex];
+        const nomeForm0 = (els.nomeMercado && els.nomeMercado.value ? els.nomeMercado.value : '').trim().toLowerCase();
+        if (!cur0 || String(cur0.nome || '').toLowerCase() !== nomeForm0) editingBoughtIndex = null;
+      }
       if (editingBoughtIndex !== null) {
         const bi = editingBoughtIndex; const cur = boughtItems[bi]; if (!cur) { editingBoughtIndex = null; return; }
-        const preco = parseValorBR(els.valorMercado.value || '');
+        let preco = parseValorBR(els.valorMercado.value || '');
+        if (Number.isFinite(preco)) preco = Math.round(preco * 100) / 100; // arredonda na origem (sem ruído float)
         const peso = parseValorBR(els.pesoMercado?.value || '');
         const qtd = parseValorBR(document.getElementById('qtd-mercado')?.value || '');
         const isKg = String(cur.unidade || '').toLowerCase() === 'kg';
@@ -2185,7 +2238,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       if (selecionado === null) { showWarning('Selecione um item na tabela.'); return; }
-      const preco = parseValorBR(els.valorMercado.value || '');
+      let preco = parseValorBR(els.valorMercado.value || '');
+      if (Number.isFinite(preco)) preco = Math.round(preco * 100) / 100; // arredonda na origem (sem ruído float)
       if (isNaN(preco) || preco < 0) { showError('Informe um preço válido.'); return; }
       if (preco === 0 && !confirm('Preço R$ 0,00 — confirmar que este item foi grátis/brinde?')) return; // M11
       const it = lista[selecionado];
@@ -2387,16 +2441,45 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Total ao vivo: recalcula a prévia enquanto digita preço/qtd/peso no mercado.
+  // Para item por kg, o campo Total também é preenchido ao vivo (sem sobrescrever
+  // o que o usuário digitou nele).
+  ['valor-mercado', 'qtd-mercado', 'peso-mercado', 'total-mercado'].forEach(id => {
+    const f = document.getElementById(id);
+    if (!f) return;
+    f.addEventListener('input', () => {
+      if (!modoMercadoAtivo) return;
+      if (id !== 'total-mercado') {
+        const tf = document.getElementById('total-mercado');
+        const it = selecionado !== null ? lista[selecionado] : null;
+        const isKg = ((it && it.unidade) || '').toLowerCase() === 'kg' || !!(els.compraKg && els.compraKg.checked);
+        if (tf && isKg && document.activeElement !== tf) {
+          const p = parseValorBR(els.valorMercado ? els.valorMercado.value : '');
+          const pe = parseValorBR(els.pesoMercado ? els.pesoMercado.value : '');
+          if (Number.isFinite(p) && p > 0 && Number.isFinite(pe) && pe > 0) tf.value = (Math.round(p * pe * 100) / 100).toFixed(2);
+        }
+      }
+      atualizarInfoMercado();
+    });
+  });
+  if (els.compraKg) els.compraKg.addEventListener('change', () => { if (modoMercadoAtivo) atualizarInfoMercado(); });
+
   if (els.verHistoricoPreco) {
     els.verHistoricoPreco.addEventListener('click', () => {
-      if (selecionado === null) { showWarning('Selecione um item para ver histórico.'); return; }
-      const it = lista[selecionado];
-      const hist = priceHistory[it.nome] || [];
+      // O item pode estar selecionado na lista (planejamento/mercado), na
+      // lista de comprados (edição) ou só digitado no campo "Item selecionado".
+      // Antes só valia a lista — item comprado sempre caía no toast.
+      let nome = null;
+      if (selecionado !== null && lista[selecionado]) nome = lista[selecionado].nome;
+      else if (editingBoughtIndex !== null && boughtItems[editingBoughtIndex]) nome = boughtItems[editingBoughtIndex].nome;
+      else if (els.nomeMercado && els.nomeMercado.value.trim()) nome = els.nomeMercado.value.trim();
+      if (!nome) { showWarning('Selecione um item para ver histórico.'); return; }
+      const hist = priceHistory[nome] || [];
       const cont = document.getElementById('historico-preco-conteudo');
       const modal = document.getElementById('modal-historico-preco');
       if (!cont || !modal) return;
       if (hist.length === 0) {
-        cont.innerHTML = '<em>Sem histórico para este produto.</em>';
+        cont.innerHTML = '<strong>' + esc(nome) + '</strong><br><em>Sem histórico para este produto.</em>';
       } else {
         const rows = hist.slice(0, 10).map(h => {
           const d = new Date(h.date);
@@ -2407,7 +2490,7 @@ document.addEventListener('DOMContentLoaded', () => {
             '<span>' + dt + '</span><span style="font-weight:600;">' + fmt(h.price) + (unit ? (' · ' + unit) : '') + pack + '</span>' +
           '</div>';
         }).join('');
-        cont.innerHTML = rows;
+        cont.innerHTML = '<strong>' + esc(nome) + '</strong>' + rows;
       }
       modal.style.display = 'flex';
       modal.classList.add('visible');
@@ -3191,6 +3274,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // ===== BOTÃO DE INSTALAÇÃO PWA =====
   const installBtn = document.getElementById('install-btn');
   let deferredInstallPrompt = null;
+  const jaInstalado = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  // O botão fica visível sempre (antes só aparecia se o navegador disparasse
+  // beforeinstallprompt — no iPhone esse evento nunca dispara e não havia
+  // nenhum caminho visível para instalar). Sem prompt, o clique mostra as
+  // instruções manuais de instalação.
+  if (installBtn && !jaInstalado()) installBtn.style.display = '';
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
@@ -3198,16 +3287,24 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   if (installBtn) {
     installBtn.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice && choice.outcome === 'accepted') {
-        if (typeof showToast === 'function') showToast('✅ App instalado!', 'success');
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          if (typeof showToast === 'function') showToast('✅ App instalado!', 'success');
+        }
+        deferredInstallPrompt = null;
+        installBtn.style.display = 'none';
+        return;
       }
-      deferredInstallPrompt = null;
-      installBtn.style.display = 'none';
+      const m = document.getElementById('modal-instalar');
+      if (m) { m.style.display = 'flex'; m.classList.add('visible'); }
     });
   }
+  const fecharInstalar = document.getElementById('fechar-instalar');
+  const modalInstalar = document.getElementById('modal-instalar');
+  if (fecharInstalar && modalInstalar) fecharInstalar.addEventListener('click', () => { modalInstalar.classList.remove('visible'); modalInstalar.style.display = 'none'; });
+  if (modalInstalar) window.addEventListener('click', (e) => { if (e.target === modalInstalar) { modalInstalar.classList.remove('visible'); modalInstalar.style.display = 'none'; } });
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
     if (installBtn) installBtn.style.display = 'none';
@@ -3542,6 +3639,12 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (_) { }
   }
 
+  // Editor inline de validade e confirmação de exclusão em 2 toques — sem
+  // prompt()/confirm() (não abrem em WebView/navegador de teste e são ruins no celular).
+  let despEditValIdx = null;
+  let despRemArmedIdx = null;
+  let despRemTimer = null;
+
   function renderDespensa() {
     if (!despLista) return;
     if (!Array.isArray(despensa) || despensa.length === 0) {
@@ -3578,9 +3681,18 @@ document.addEventListener('DOMContentLoaded', () => {
           '<button data-i="' + i + '" data-act="mais" class="config-btn" style="padding:8px 12px; min-height:40px;">+</button>' +
           '<button data-i="' + i + '" data-act="validade" class="config-btn" title="Definir validade" style="padding:8px 12px; min-height:40px;">📅</button>' +
           (baixo ? '<button data-i="' + i + '" data-act="comprar" class="config-btn" style="padding:8px 12px; min-height:40px; background:var(--primary-color); color:#fff; border:none;">Comprar</button>' : '') +
-          '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:8px 12px; min-height:40px;">🗑️</button>' +
+          (despRemArmedIdx === i
+            ? '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:8px 12px; min-height:40px; background:#ef4444; color:#fff; border:none;">Confirmar?</button>'
+            : '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:8px 12px; min-height:40px;">🗑️</button>') +
         '</div>' +
-      '</div>';
+      '</div>' +
+      (despEditValIdx === i ? '<div class="desp-edit-validade" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding:8px; margin:4px 0 8px; border:1px solid var(--border-color); border-radius:8px;">' +
+        '<label style="font-size:0.85rem; color:var(--text-secondary);">Validade de ' + esc(it.nome) + ':</label>' +
+        '<input type="date" id="desp-edit-validade" value="' + (it.validade || '') + '" style="padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">' +
+        '<button data-i="' + i + '" data-act="val-salvar" class="config-btn" style="padding:8px 12px; min-height:40px; background:var(--primary-color); color:#fff; border:none;">Salvar</button>' +
+        '<button data-i="' + i + '" data-act="val-limpar" class="config-btn" style="padding:8px 12px; min-height:40px;">Limpar</button>' +
+        '<button data-i="' + i + '" data-act="val-cancelar" class="config-btn" style="padding:8px 12px; min-height:40px;">✕</button>' +
+      '</div>' : '');
     }).join('');
   }
 
@@ -3593,20 +3705,42 @@ document.addEventListener('DOMContentLoaded', () => {
       const act = btn.dataset.act;
       if (act === 'menos') { despensa[i].qtd = Math.max(0, (despensa[i].qtd || 0) - 1); salvarDespensa(); renderDespensa(); }
       else if (act === 'mais') { despensa[i].qtd = (despensa[i].qtd || 0) + 1; salvarDespensa(); renderDespensa(); }
-      else if (act === 'rem') { if (confirm('Remover ' + despensa[i].nome + ' da despensa?')) { despensa.splice(i, 1); salvarDespensa(); renderDespensa(); } }
-      else if (act === 'validade') {
-        const it = despensa[i];
-        const resp = prompt('Validade de ' + it.nome + ' (DD/MM/AAAA).\nDeixe vazio para limpar:', formatarValidade(it.validade));
-        if (resp === null) return;
-        const r = resp.trim();
-        if (!r) { it.validade = null; }
-        else {
-          const m = r.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-          const norm = normalizarValidade(m ? m[3] + '-' + m[2] + '-' + m[1] : r);
-          if (!norm) { if (typeof showToast === 'function') showToast('Data inválida. Use DD/MM/AAAA.', 'error'); return; }
-          it.validade = norm;
+      else if (act === 'rem') {
+        // Excluir em 2 toques: o 1º arma ("Confirmar?"), o 2º exclui; desarma em 4 s.
+        if (despRemArmedIdx === i) {
+          if (despRemTimer) { clearTimeout(despRemTimer); despRemTimer = null; }
+          despRemArmedIdx = null;
+          despensa.splice(i, 1); salvarDespensa(); renderDespensa();
+        } else {
+          despRemArmedIdx = i; renderDespensa();
+          if (despRemTimer) clearTimeout(despRemTimer);
+          despRemTimer = setTimeout(() => { despRemArmedIdx = null; renderDespensa(); }, 4000);
         }
+      }
+      else if (act === 'validade') {
+        // Abre/fecha o editor inline de validade (input de data nativo, sem prompt).
+        despEditValIdx = (despEditValIdx === i) ? null : i;
+        despRemArmedIdx = null;
+        renderDespensa();
+        const inp = document.getElementById('desp-edit-validade');
+        if (inp && despEditValIdx === i) { try { inp.focus(); if (inp.showPicker) inp.showPicker(); } catch (_) {} }
+      }
+      else if (act === 'val-salvar') {
+        const inp = document.getElementById('desp-edit-validade');
+        const norm = inp ? normalizarValidade(inp.value) : null;
+        if (inp && inp.value && !norm) { if (typeof showToast === 'function') showToast('Data inválida.', 'error'); return; }
+        despensa[i].validade = norm;
+        despEditValIdx = null;
         salvarDespensa(); renderDespensa();
+      }
+      else if (act === 'val-limpar') {
+        despensa[i].validade = null;
+        despEditValIdx = null;
+        salvarDespensa(); renderDespensa();
+      }
+      else if (act === 'val-cancelar') {
+        despEditValIdx = null;
+        renderDespensa();
       }
       else if (act === 'comprar') {
         const it = despensa[i];
