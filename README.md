@@ -60,6 +60,16 @@ Dados ficam no Supabase — a privacidade depende das regras de acesso (RLS) con
 
 > Alternativa sem internet: Menu ⋯ → Exportar Dados, enviar o arquivo pelo WhatsApp e importar no outro celular (modo "Merge" junta as listas sem apagar nada).
 
+## 💓 Keep-alive do Supabase (não deixar o projeto pausar)
+
+O plano grátis do Supabase pausa o projeto após 7 dias sem atividade no banco. Para evitar isso, o workflow [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) (GitHub Actions, grátis) faz uma leitura real na tabela `lista_compras_sync` **de 4 em 4 dias, às 06:17 UTC**.
+
+- Usa só a URL e a chave anon que já estão públicas no código (`main.clean.js`) — nenhuma senha nem connection string no workflow.
+- Se o projeto já estiver pausado, a leitura responde HTTP 540 e o workflow **falha de propósito**, para aparecer como erro na aba **Actions** do repo. Nesse caso, só restaura no painel do Supabase — o workflow **não** despausa.
+- Para conferir: repo → aba **Actions** → "Keep Supabase alive" → a última execução tem que estar verde (✔️). Dá para rodar manualmente no botão **Run workflow**.
+- Se o repositório ficar 60 dias sem nenhum push, o GitHub desativa o agendamento sozinho — basta fazer um push ou rodar o workflow manualmente para reativar.
+- Alternativa mais forte (se o projeto pausar mesmo assim): trocar a leitura REST por uma consulta SQL direta (`SELECT 1`) via `psql`, com a connection string do banco guardada como segredo `SUPABASE_DB_URL` no repo (Settings → Secrets and variables → Actions). O Supabase conta atividade de banco de verdade; um simples ping HTTP pode não bastar.
+
 ## 🤖 Build Android (opcional)
 Não há pasta `android/` no repo. Para gerar o projeto nativo:
 
