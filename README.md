@@ -45,8 +45,8 @@ npm run preview  # serve o build de produção
 > Não abra `index.html` direto no navegador (`file://`): os scripts são módulos ES (`type="module"`) e são bloqueados por CORS nesse modo — o app nem inicia. Use sempre um servidor local.
 
 ## 📲 Instalação como app (PWA)
-- **Android:** quando o botão 📲 aparecer no cabeçalho, toque nele para instalar. Ele só aparece depois que o navegador oferece a instalação (`beforeinstallprompt`).
-- **iPhone:** no Safari, toque em **Compartilhar → Adicionar à Tela de Início** (o Safari não mostra o botão 📲).
+- **Android:** toque no botão 📲 no cabeçalho — se o navegador oferecer a instalação, instala direto; se não, o botão mostra as instruções manuais (menu ⋮ → "Instalar app").
+- **iPhone:** toque no botão 📲 para ver as instruções (Safari → **Compartilhar → Adicionar à Tela de Início**).
 
 ## 📤 Sincronização (casal)
 O botão é o **"🔗 Conectar casal"**, no formulário de planejamento (não fica no menu ⋯).

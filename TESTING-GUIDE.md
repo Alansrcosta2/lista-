@@ -29,9 +29,13 @@ Versão do app: **1.0.0** (ver `package.json`).
 
 ### 4. Marcar item como comprado
 1. No Modo Mercado, toque num item da lista (nome + qtd preenchem o formulário)
-2. Digite o preço e clique "Marcar como Comprado"
-3. ✅ O item deve ir para a seção "Itens comprados"
-4. ✅ O total da compra deve atualizar em tempo real
+2. Digite o preço e a quantidade
+3. ✅ O total já deve mostrar o valor ao vivo, antes de confirmar (ex.: "Total: R$ 51,80 (inclui R$ 51,80 deste item)")
+4. Clique "Marcar como Comprado"
+5. ✅ O item deve sair da lista de planejamento e ir para a seção "Itens comprados" (é intencional: comprado some da lista para não comprar de novo por engano)
+6. ✅ O total da compra deve continuar somando o item
+7. Saia do mercado ("Voltar para Planejamento") e volte ("Ir para Mercado")
+8. ✅ O total deve continuar o mesmo no mesmo dia (a sessão só recomeça no dia seguinte ou ao apagar a lista)
 
 ### 5. Toast de erro
 1. Clique "Adicionar Produto" sem digitar nenhum nome
@@ -49,7 +53,7 @@ Versão do app: **1.0.0** (ver `package.json`).
 
 ## 🔍 Teste Completo (15 minutos)
 
-### Fluxos principais (20)
+### Fluxos principais (21)
 
 #### 1. Pendências de peso
 - [ ] Adicionar produto "Banana" com unidade "kg"
@@ -220,15 +224,28 @@ localStorage.setItem('despensa_v1', JSON.stringify([
 - [ ] ✅ Deve aparecer o selo "⏰ Vencendo: 1 vencido · 1 vence em até 7 dias" no topo
 - [ ] ✅ Ordem: Leite, Iogurte, Arroz, Feijão (validade mais próxima primeiro; sem validade por último)
 - [ ] ✅ Leite em vermelho: "⛔ vencido há 2 dias" · Iogurte em laranja: "⏰ vence em 3 dias" · Arroz discreto: "validade dd/mm/aaaa" · Feijão sem texto de validade
-- [ ] Tocar no 📅 do Arroz e digitar uma data daqui a 2 dias
+- [ ] Tocar no 📅 do Arroz — deve abrir um editor com campo de data na própria linha (sem janela de pergunta)
+- [ ] Escolher uma data daqui a 2 dias e tocar "Salvar"
 - [ ] ✅ O Arroz sobe para o topo do selo de vencendo
-- [ ] Tocar no 📅 do Leite e deixar vazio
+- [ ] Tocar no 📅 do Leite e tocar "Limpar"
 - [ ] ✅ A validade do Leite some e ele desce para o fim da lista
+- [ ] Tocar 1 vez no 🗑️ do Feijão
+- [ ] ✅ O botão vira "Confirmar?" e o Feijão continua lá; tocar de novo exclui
 - [ ] Adicionar um item novo informando a validade no campo de data
 - [ ] ✅ O item entra já com a validade registrada
 - [ ] Exportar os dados (item 3) e importar de volta (item 16)
 - [ ] ✅ As validades devem ser mantidas
 - [ ] ⚠️ A validade é só no seu celular: não sincroniza para o outro celular (só a lista ativa sincroniza — ver item 15)
+
+#### 21. Histórico de preço do comprado + compra sem corromper
+1. No Modo Mercado, compre o Arroz (ex.: R$ 25,90 × 2 = R$ 51,80)
+2. Toque na linha do Arroz em "Itens comprados" (o formulário preenche com Arroz e R$ 25,90)
+3. Toque em "📈 Ver histórico de preço"
+4. ✅ O modal deve abrir mostrando "Arroz" e o preço R$ 25,90 (antes pedia para selecionar um item mesmo com ele selecionado)
+5. Feche o modal, adicione o Feijão na lista e compre-o no mercado (R$ 9,00 × 1)
+6. ✅ A compra do Feijão deve entrar com 1 clique, e o Arroz deve continuar em "Itens comprados" com R$ 51,80 (antes o 1º clique editava o Arroz por engano e o preço dele virava R$ 9,00)
+7. Toque na linha do Feijão comprado, mude o preço para R$ 10,00 e toque "Marcar como Comprado"
+8. ✅ O Feijão deve ser atualizado para R$ 20,00 (editar um comprado continua funcionando)
 
 ---
 
@@ -265,11 +282,11 @@ localStorage.getItem('priceHistory_v3')
 Se tiver Android/iOS:
 
 1. **PWA Install**
-   - **Android:** aguardar o botão 📲 aparecer no cabeçalho e tocar nele
-     - [ ] ✅ Deve adicionar à tela inicial
-     - [ ] O botão só aparece depois que o navegador oferece a instalação; se não aparecer, o app ainda funciona no navegador
-   - **iOS:** no Safari, Compartilhar → Adicionar à Tela de Início
-     - [ ] ✅ Deve criar o atalho na tela inicial (o botão 📲 não existe no iOS)
+   - O botão 📲 fica sempre visível no cabeçalho
+   - **Android:** tocar nele — se o navegador oferecer, instala direto; se não, abre as instruções manuais ("menu ⋮ → Instalar app")
+     - [ ] ✅ Deve adicionar à tela inicial ou mostrar as instruções
+   - **iOS:** tocar no botão 📲 abre as instruções (Safari → Compartilhar → Adicionar à Tela de Início)
+     - [ ] ✅ Deve mostrar as instruções; o atalho é criado pelo Safari
 
 2. **Offline Mode**
    - [ ] Ativar modo avião
@@ -283,11 +300,11 @@ Se tiver Android/iOS:
 
 ## 🎯 Resultado Esperado
 
-**Tudo funcionando**: 26/26 ✅ (6 do teste rápido + 20 do teste completo)
+**Tudo funcionando**: 27/27 ✅ (6 do teste rápido + 21 do teste completo)
 **Alguns problemas**: Anote quais falharam
 **Muitos erros**: Verifique console do navegador
 
-> Os itens 15 (sincronização) e 18 (mapas) só podem ser testados com 2 celulares e com localização permitida, respectivamente. Se não der para testá-los agora, o resultado é "24/24 ✅ + 2 pendentes de teste".
+> Os itens 15 (sincronização) e 18 (mapas) só podem ser testados com 2 celulares e com localização permitida, respectivamente. Se não der para testá-los agora, o resultado é "25/25 ✅ + 2 pendentes de teste".
 
 ---
 
@@ -312,7 +329,7 @@ Se tiver Android/iOS:
 [ ] Total aparece só no Modo Mercado
 [ ] Seção "Itens comprados" abre e fecha
 [ ] 💾 Dados salvam no localStorage
-[ ] 📲 Botão de instalar aparece (Android, quando oferecido)
+[ ] 📲 Botão de instalar aparece no cabeçalho (abre a instalação ou as instruções)
 [ ] 📦 Despensa, ⚡ Modo rápido e 🔁 Repetir última compra estão no menu/tela
 [ ] ⏰ Seção "Hora de recomprar" aparece quando um produto está na hora (ver item 19)
 [ ] 📅 Despensa mostra a validade e o selo de vencendo (ver item 20)
