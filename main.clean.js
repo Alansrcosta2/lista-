@@ -3089,7 +3089,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ===== SERVICE WORKER (PWA) + ATUALIZAÇÕES (igual ao amigo-oculto) =====
   // Versão desta cópia do app; tem que bater com version.json e com o
   // CACHE_NAME do service-worker.js. Bumpar os 3 juntos a cada release.
-  const APP_VERSAO = 'v27';
+  const APP_VERSAO = 'v28';
   function mostrarAvisoAtualizacao(versao) {
     const b = document.getElementById('update-banner');
     if (!b) return;
@@ -3335,8 +3335,15 @@ document.addEventListener('DOMContentLoaded', () => {
   // instala (antes só aparecia se o navegador disparasse beforeinstallprompt
   // — no iPhone esse evento nunca dispara e não havia nenhum caminho visível
   // para instalar). Quando JÁ está instalado, ele vira botão de atualizar:
-  // tocar verifica se tem versão nova e aplica na hora.
+  // tocar verifica se tem versão nova e aplica na hora — e o ícone muda
+  // de 📲 para 🔄 para ficar claro o que ele faz.
   if (installBtn) installBtn.style.display = '';
+  if (installBtn && jaInstalado()) {
+    const icone = installBtn.querySelector('span');
+    if (icone) icone.textContent = '🔄';
+    installBtn.title = 'Verificar atualização';
+    installBtn.setAttribute('aria-label', 'Verificar atualização');
+  }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
