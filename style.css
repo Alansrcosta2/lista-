@@ -1373,10 +1373,6 @@ body::-webkit-scrollbar-thumb:hover {
         flex-wrap: wrap;
         gap: 8px;
     }
-    #toolbar .config-btn { flex: 1 1 180px; }
-    /* Apagar Lista é o 5º botão e ficava sozinho na linha com o canto vazio:
-       ocupa a linha toda. */
-    #toolbar #tb-apagar { flex: 1 1 100%; }
 }
 
 @media (min-width: 1200px) {
@@ -1643,3 +1639,12 @@ input::placeholder, textarea::placeholder {
     font-weight: 700;
     flex-shrink: 0;
 }
+
+/* ===== Toolbar da tela inicial (fora de media query: vale no celular também) ===== */
+/* Antes essas regras estavam dentro de @media (min-width: 768px) e nunca
+   valiam no celular — por isso o Apagar Lista não esticava mesmo depois
+   do push. Agora valem em qualquer largura. */
+#toolbar .config-btn { flex: 1 1 180px; }
+/* Apagar Lista é o 5º botão e ficava sozinho na linha com o canto vazio:
+   ocupa a linha toda. */
+#toolbar #tb-apagar { flex: 1 1 100%; }

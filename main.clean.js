@@ -3089,7 +3089,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ===== SERVICE WORKER (PWA) + ATUALIZAÇÕES (igual ao amigo-oculto) =====
   // Versão desta cópia do app; tem que bater com version.json e com o
   // CACHE_NAME do service-worker.js. Bumpar os 3 juntos a cada release.
-  const APP_VERSAO = 'v28';
+  const APP_VERSAO = 'v29';
   function mostrarAvisoAtualizacao(versao) {
     const b = document.getElementById('update-banner');
     if (!b) return;

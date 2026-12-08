@@ -11,7 +11,8 @@ Versão do app: **1.0.0** (ver `package.json`).
   ```
   e abra o endereço mostrado no terminal (ex.: `http://localhost:5173`)
 - ✅ Deve carregar sem erros no console (F12)
-- ✅ Na tela inicial, os botões Comprados, Despensa, Salvar Lista e Abrir Lista ficam em 2 colunas e o Apagar Lista ocupa a linha toda (sem canto vazio)
+- ✅ Na tela inicial, os botões Comprados, Despensa, Salvar Lista e Abrir Lista ficam em 2 colunas e o Apagar Lista ocupa a linha toda (sem canto vazio) — vale no celular, não só no PC
+- ✅ Ao abrir o app, a tela de abertura aparece uma vez só (sem recarregar duas vezes)
 - ✅ Com o app instalado, o botão mostra 🔄 e vira botão de atualizar: tocar verifica e aplica a versão nova; no navegador, ele mostra 📲 e instala o app
 - ✅ Não aparece o banner de atualização quando já está na versão mais recente
 - ✅ Depois de uma nova versão publicada, aparece o banner "✨ Nova versão disponível" no topo; tocar Atualizar recarrega o app com a versão nova

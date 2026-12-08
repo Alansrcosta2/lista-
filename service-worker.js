@@ -1,4 +1,4 @@
-var CACHE_NAME = 'lista-mercado-cache-v28';
+var CACHE_NAME = 'lista-mercado-cache-v29';
 var ASSETS = [
   './',
   './index.html',
@@ -44,13 +44,9 @@ self.addEventListener('activate', function(event) {
       var antigos = keys.filter(function(k) { return k !== CACHE_NAME; });
       await Promise.all(antigos.map(function(k) { return caches.delete(k); }));
       await self.clients.claim();
-      // Se havia cache de uma versão anterior, recarrega as janelas abertas
-      // uma única vez. É isso que faz a atualização entrar sozinha, sem
-      // precisar desinstalar e instalar de novo.
-      if (antigos.length) {
-        var clientes = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-        clientes.forEach(function(c) { try { c.navigate(c.url); } catch (e) {} });
-      }
+      // Não recarrega as janelas aqui: a página já recarrega sozinha pelo
+      // controllerchange quando o SW novo assume. Recarregar nos dois lados
+      // mostrava a tela de abertura duas vezes ("duas splash").
     })()
   );
 });
