@@ -11,6 +11,7 @@ Versão do app: **1.0.0** (ver `package.json`).
   ```
   e abra o endereço mostrado no terminal (ex.: `http://localhost:5173`)
 - ✅ Deve carregar sem erros no console (F12)
+- ✅ Na tela inicial, os botões Comprados, Despensa, Salvar Lista e Abrir Lista ficam em 2 colunas e o Apagar Lista ocupa a linha toda (sem canto vazio)
 
 > Não abra `index.html` direto no navegador (`file://`): os scripts são módulos ES (`type="module"`) e são bloqueados por CORS nesse modo — o app nem inicia.
 
