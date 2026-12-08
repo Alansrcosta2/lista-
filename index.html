@@ -28,11 +28,11 @@
 
 <body data-theme="dark" class="splashing">
 
-    <!-- Splash Screen: aparece sempre. O fundo e o ícone são os mesmos da
-         splash do sistema, então a abertura parece uma splash só que fica
-         um pouco mais — a do sistema some na primeira pintura e a do app
-         continua com o nome e a barrinha até o carregamento terminar. -->
-    <div class="splash" id="splash">
+    <!-- Splash Screen: começa escondida. A splash do sistema já cobre a
+         abertura normal; a do app só aparece se a página demorar a carregar
+         (ver o timer no script abaixo) — senão o usuário vê duas telas de
+         abertura em sequência. -->
+    <div class="splash" id="splash" style="display:none">
         <div class="splash-logo">
             <img src="icons/splash.png" alt="Lista + Logo">
         </div>
@@ -41,6 +41,30 @@
         <div class="splash-foot">Carregando...</div>
     </div>
     <script>
+        // A splash do sistema já cobre a abertura normal; a splash do app
+        // só aparece se a página demorar a carregar — senão o usuário vê
+        // duas telas de abertura em sequência (ícone do sistema e depois
+        // "Lista + / Carregando..."). Mas no recarregamento não há splash
+        // do sistema, então a do app aparece para animar a recarga.
+        var ehRecarga = false;
+        try {
+            var nav = performance.getEntriesByType && performance.getEntriesByType('navigation');
+            ehRecarga = !!(nav && nav[0] && nav[0].type === 'reload');
+        } catch (_) {}
+        if (ehRecarga) {
+            var s0 = document.getElementById('splash');
+            if (s0) s0.style.display = '';
+        } else {
+            setTimeout(function () {
+                var s = document.getElementById('splash');
+                if (!s) return;
+                if (document.readyState === 'complete') {
+                    document.body.classList.remove('splashing');
+                } else {
+                    s.style.display = '';
+                }
+            }, 700);
+        }
         // Fallback independente de main.clean.js: esconde a splash após 6 s
         setTimeout(function () {
             var s = document.getElementById('splash');

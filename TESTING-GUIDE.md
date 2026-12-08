@@ -12,7 +12,7 @@ Versão do app: **1.0.0** (ver `package.json`).
   e abra o endereço mostrado no terminal (ex.: `http://localhost:5173`)
 - ✅ Deve carregar sem erros no console (F12)
 - ✅ Na tela inicial, os botões ficam 2 por linha (Comprados + Despensa, Salvar Lista + Abrir Lista) e o Apagar Lista ocupa a linha toda (sem canto vazio) — vale no celular, não só no PC
-- ✅ Ao abrir o app, a splash aparece e fica no mínimo 1,5s (não passa voando): como o fundo e o ícone são os mesmos da splash do sistema, a abertura parece uma splash só que continua com o nome e a barrinha; no recarregamento ela aparece também; não há mais recarregamento automático na troca de versão — a versão nova avisa pelo banner e entra na próxima abertura ou ao tocar Atualizar/🔄
+- ✅ Ao abrir o app, aparece só uma tela de abertura (a do sistema): a tela "Lista + / Carregando..." do app só aparece se a página demorar mais de 700ms para carregar; ao recarregar, a splash do app aparece de novo com a animação; não há mais recarregamento automático na troca de versão — a versão nova avisa pelo banner e entra na próxima abertura ou ao tocar Atualizar/🔄
 - ✅ Com o app instalado, o botão mostra 🔄 e vira botão de atualizar: tocar verifica e aplica a versão nova; no navegador, ele mostra 📲 e instala o app
 - ✅ Não aparece o banner de atualização quando já está na versão mais recente
 - ✅ Depois de uma nova versão publicada, aparece o banner "✨ Nova versão disponível" no topo; tocar Atualizar recarrega o app com a versão nova
