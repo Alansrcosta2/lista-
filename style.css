@@ -1619,3 +1619,27 @@ input::placeholder, textarea::placeholder {
     color: var(--text-secondary);
     opacity: 0.75;
 }
+
+/* ===== Banner de atualização (igual ao amigo-oculto) ===== */
+#update-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--accent-bg);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+#update-banner[hidden] { display: none; }
+#update-banner button {
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    flex-shrink: 0;
+}

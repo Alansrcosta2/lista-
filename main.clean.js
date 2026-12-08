@@ -3086,7 +3086,10 @@ document.addEventListener('DOMContentLoaded', () => {
       atualizarRelatorio(d);
     }));
 
-  // ===== SERVICE WORKER (PWA) =====
+  // ===== SERVICE WORKER (PWA) + ATUALIZAÇÕES (igual ao amigo-oculto) =====
+  // Versão desta cópia do app; tem que bater com version.json e com o
+  // CACHE_NAME do service-worker.js. Bumpar os 3 juntos a cada release.
+  const APP_VERSAO = 'v26';
   try {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -3102,9 +3105,62 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.reload();
           });
         }
-        navigator.serviceWorker.register('./service-worker.js')
-          .then(reg => { console.log('[sw] registrado', reg.scope); try { reg.update(); } catch (_) {} })
+        function mostrarAvisoAtualizacao(versao) {
+          const b = document.getElementById('update-banner');
+          if (!b) return;
+          const txt = b.querySelector('span');
+          if (txt && versao) txt.textContent = '✨ Nova versão ' + versao + ' disponível';
+          b.hidden = false;
+        }
+        function checarVersao() {
+          try {
+            fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
+              .then(r => r.ok ? r.json() : null)
+              .then(j => {
+                if (!j || !j.versao || j.versao === APP_VERSAO) return;
+                mostrarAvisoAtualizacao(j.versao);
+              })
+              .catch(() => {});
+          } catch (_) {}
+        }
+        async function atualizarApp() {
+          try { if (window.showToast) window.showToast('Buscando atualização…'); } catch (_) {}
+          try {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) {
+              try { await reg.update(); } catch (_) {}
+              if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+            // Se o novo SW assumir, o controllerchange recarrega sozinho.
+            // Reserva: recarrega em 2s caso o evento não dispare.
+            setTimeout(() => window.location.reload(), 2000);
+          } catch (_) {}
+        }
+        navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
+          .then(reg => {
+            console.log('[sw] registrado', reg.scope);
+            const checarSW = () => { try { reg.update().catch(() => {}); } catch (_) {} };
+            checarSW();
+            if (reg.waiting && navigator.serviceWorker.controller) mostrarAvisoAtualizacao();
+            reg.addEventListener('updatefound', () => {
+              const novo = reg.installing;
+              if (!novo) return;
+              novo.addEventListener('statechange', () => {
+                if (novo.state === 'installed' && navigator.serviceWorker.controller) {
+                  mostrarAvisoAtualizacao();
+                }
+              });
+            });
+            setInterval(checarSW, 30 * 60 * 1000);
+          })
           .catch(err => { console.log('[sw] erro no registro', err && err.message ? err.message : err); });
+        checarVersao();
+        setInterval(checarVersao, 10 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') checarVersao();
+        });
+        const ub = document.getElementById('update-btn');
+        if (ub) ub.onclick = () => atualizarApp();
       });
     }
   } catch (e) { console.log('[sw] init error', e && e.message ? e.message : e); }

@@ -1,4 +1,4 @@
-var CACHE_NAME = 'lista-mercado-cache-v25';
+var CACHE_NAME = 'lista-mercado-cache-v26';
 var ASSETS = [
   './',
   './index.html',
@@ -19,25 +19,71 @@ var ASSETS = [
 ];
 
 self.addEventListener('install', function(event) {
-  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(function(cache) {
-      // addAll() falha inteiro se um único arquivo faltar; usar add() individual
-      return Promise.all(ASSETS.map(function(url) {
-        return cache.add(url).catch(function() { /* ignora 404 */ });
+    (async function() {
+      var cache = await caches.open(CACHE_NAME);
+      // Busca cada arquivo direto da rede (com versão na URL) e guarda com a
+      // chave normal. Assim o cache novo nunca nasce com arquivo velho por
+      // causa do atraso do GitHub Pages — igual ao amigo-oculto.
+      await Promise.all(ASSETS.map(async function(url) {
+        try {
+          var bust = url + (url.indexOf('?') !== -1 ? '&' : '?') + 'v=' + CACHE_NAME;
+          var res = await fetch(bust, { cache: 'reload' });
+          if (res && res.ok) await cache.put(url, res);
+        } catch (e) { /* ignora 404 */ }
       }));
-    })
+      await self.skipWaiting();
+    })()
   );
 });
 
 self.addEventListener('activate', function(event) {
-  self.clients.claim();
   event.waitUntil(
-    caches.keys().then(function(keys) {
-      return Promise.all(keys.filter(function(k) { return k !== CACHE_NAME; }).map(function(k) { return caches.delete(k); }));
-    })
+    (async function() {
+      var keys = await caches.keys();
+      var antigos = keys.filter(function(k) { return k !== CACHE_NAME; });
+      await Promise.all(antigos.map(function(k) { return caches.delete(k); }));
+      await self.clients.claim();
+      // Se havia cache de uma versão anterior, recarrega as janelas abertas
+      // uma única vez. É isso que faz a atualização entrar sozinha, sem
+      // precisar desinstalar e instalar de novo.
+      if (antigos.length) {
+        var clientes = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        clientes.forEach(function(c) { try { c.navigate(c.url); } catch (e) {} });
+      }
+    })()
   );
 });
+
+/* Permite que a página peça a troca imediata de versão */
+self.addEventListener('message', function(event) {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+async function redePrimeiro(req) {
+  try {
+    var res = await fetch(req, { cache: 'no-cache' });
+    if (res && res.ok) {
+      var copia = res.clone();
+      caches.open(CACHE_NAME).then(function(c) { c.put(req, copia); }).catch(function() {});
+      if (req.mode === 'navigate') {
+        var copiaHtml = res.clone();
+        caches.open(CACHE_NAME).then(function(c) { c.put('./index.html', copiaHtml); }).catch(function() {});
+      }
+      return res;
+    }
+    var cached = await caches.match(req);
+    return cached || res;
+  } catch (e) {
+    var cached2 = await caches.match(req);
+    if (cached2) return cached2;
+    if (req.mode === 'navigate') {
+      var fallback = await caches.match('./index.html');
+      if (fallback) return fallback;
+    }
+    return new Response('Sem conexão', { status: 503, statusText: 'Offline' });
+  }
+}
 
 self.addEventListener('fetch', function(event) {
   var request = event.request;
@@ -53,37 +99,38 @@ self.addEventListener('fetch', function(event) {
     return;
   }
 
-  // Network first for HTML, cache first for others
-  var accept = request.headers.get('accept');
-  if (accept && accept.indexOf('text/html') !== -1) {
+  var url = new URL(request.url);
+
+  // version.json sempre da rede (nunca do cache)
+  if (url.pathname.endsWith('/version.json')) {
     event.respondWith(
-      fetch(request)
-        .then(function(response) {
-          // nao guarda respostas de erro (404, 500...) no cache
-          if (response && response.ok) {
-            var copy = response.clone();
-            caches.open(CACHE_NAME).then(function(cache) { cache.put(request, copy); });
-          }
-          return response;
-        })
-        .catch(function() {
-          return caches.match(request).then(function(cached) {
-            return cached || caches.match('./index.html');
-          });
-        })
+      fetch(request, { cache: 'no-store' })
+        .catch(function() { return new Response('{}', { headers: { 'Content-Type': 'application/json' } }); })
     );
-  } else {
-    event.respondWith(
-      caches.match(request).then(function(cached) {
-        return cached || fetch(request).then(function(response) {
-          // não guarda respostas de erro (404, 500...) no cache
-          if (response && response.ok) {
-            var copy = response.clone();
-            caches.open(CACHE_NAME).then(function(cache) { cache.put(request, copy); });
-          }
-          return response;
-        });
-      })
-    );
+    return;
   }
+
+  // HTML, JS, CSS e JSON: rede primeiro. Assim o app nunca fica preso em
+  // uma versão antiga; se estiver offline, usa o cache.
+  var shell = request.mode === 'navigate' ||
+    /\.(?:html|js|css|json)$/i.test(url.pathname) ||
+    url.pathname.endsWith('/');
+  if (shell) {
+    event.respondWith(redePrimeiro(request));
+    return;
+  }
+
+  // Imagens, ícones e outros arquivos: cache primeiro (mais rápido).
+  event.respondWith(
+    caches.match(request).then(function(cached) {
+      return cached || fetch(request).then(function(response) {
+        // não guarda respostas de erro (404, 500...) no cache
+        if (response && response.ok) {
+          var copy = response.clone();
+          caches.open(CACHE_NAME).then(function(cache) { cache.put(request, copy); });
+        }
+        return response;
+      });
+    })
+  );
 });
