@@ -3726,21 +3726,21 @@ document.addEventListener('DOMContentLoaded', () => {
       return '<div class="sugestao-item" style="flex-wrap:wrap;">' +
         '<span>' + (emojiDe(it.nome) || '📦') + ' ' + esc(it.nome) + ' <small style="color:var(--text-secondary);">(' + (it.qtd || 0) + ' ' + (it.unidade || 'un') + (it.min ? ', mín ' + it.min : '') + ')</small>' + (baixo ? ' <strong style="color:#ef4444;">⚠️ baixo</strong>' : '') + valHtml + '</span>' +
         '<div style="display:flex; gap:4px; flex-wrap:wrap;">' +
-          '<button data-i="' + i + '" data-act="menos" class="config-btn" style="padding:8px 12px; min-height:40px;">−</button>' +
-          '<button data-i="' + i + '" data-act="mais" class="config-btn" style="padding:8px 12px; min-height:40px;">+</button>' +
-          '<button data-i="' + i + '" data-act="validade" class="config-btn" title="Definir validade" style="padding:8px 12px; min-height:40px;">📅</button>' +
-          (baixo ? '<button data-i="' + i + '" data-act="comprar" class="config-btn" style="padding:8px 12px; min-height:40px; background:var(--primary-color); color:#fff; border:none;">Comprar</button>' : '') +
+          '<button data-i="' + i + '" data-act="menos" class="config-btn" style="padding:10px 14px; min-height:48px; min-width:52px; font-size:1.2rem;">−</button>' +
+          '<button data-i="' + i + '" data-act="mais" class="config-btn" style="padding:10px 14px; min-height:48px; min-width:52px; font-size:1.2rem;">+</button>' +
+          '<button data-i="' + i + '" data-act="validade" class="config-btn" title="Definir validade" style="padding:10px 14px; min-height:48px;">📅</button>' +
+          (baixo ? '<button data-i="' + i + '" data-act="comprar" class="config-btn" style="padding:10px 14px; min-height:48px; background:var(--primary-color); color:#fff; border:none;">Comprar</button>' : '') +
           (despRemArmedIdx === i
-            ? '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:8px 12px; min-height:40px; background:#ef4444; color:#fff; border:none;">Confirmar?</button>'
-            : '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:8px 12px; min-height:40px;">🗑️</button>') +
+            ? '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:10px 14px; min-height:48px; background:#ef4444; color:#fff; border:none;">Confirmar?</button>'
+            : '<button data-i="' + i + '" data-act="rem" class="config-btn" style="padding:10px 14px; min-height:48px;">🗑️</button>') +
         '</div>' +
       '</div>' +
       (despEditValIdx === i ? '<div class="desp-edit-validade" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding:8px; margin:4px 0 8px; border:1px solid var(--border-color); border-radius:8px;">' +
         '<label style="font-size:0.85rem; color:var(--text-secondary);">Validade de ' + esc(it.nome) + ':</label>' +
         '<input type="date" id="desp-edit-validade" value="' + (it.validade || '') + '" style="padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">' +
-        '<button data-i="' + i + '" data-act="val-salvar" class="config-btn" style="padding:8px 12px; min-height:40px; background:var(--primary-color); color:#fff; border:none;">Salvar</button>' +
-        '<button data-i="' + i + '" data-act="val-limpar" class="config-btn" style="padding:8px 12px; min-height:40px;">Limpar</button>' +
-        '<button data-i="' + i + '" data-act="val-cancelar" class="config-btn" style="padding:8px 12px; min-height:40px;">✕</button>' +
+        '<button data-i="' + i + '" data-act="val-salvar" class="config-btn" style="padding:10px 14px; min-height:48px; background:var(--primary-color); color:#fff; border:none;">Salvar</button>' +
+        '<button data-i="' + i + '" data-act="val-limpar" class="config-btn" style="padding:10px 14px; min-height:48px;">Limpar</button>' +
+        '<button data-i="' + i + '" data-act="val-cancelar" class="config-btn" style="padding:10px 14px; min-height:48px;">✕</button>' +
       '</div>' : '');
     }).join('');
   }

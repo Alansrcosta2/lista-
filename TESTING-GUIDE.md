@@ -160,6 +160,10 @@ Versão do app: **1.0.0** (ver `package.json`).
 - [ ] Digitar "arr" no campo do item
 - [ ] ✅ Deve aparecer a sugestão "🍚 Arroz"; tocar nela preenche o nome e aplica a unidade do catálogo (pacote)
 - [ ] ✅ O campo do item ocupa a largura toda; Qtd, Mín. e "+ Adicionar" ficam numa linha só; a validade fica numa linha própria com rótulo
+- [ ] ✅ Os botões − / + têm 48px de altura e 52px de largura (fáceis de tocar); os demais botões da linha têm 48px de altura
+- [ ] ✅ O modal explica como usar: cadastrar com Qtd e Mín., ajustar com + e −, no mínimo aparece ⚠️ baixo e Comprar joga o item pra lista
+- [ ] ✅ O modal tem uma caixa "❓ Como usar" com 4 passos (cadastrar, +/−, ⚠️ baixo + Comprar, validade/🗑️)
+- [ ] ✅ Os campos têm rótulo visível: "Qtd em casa" e "Mínimo (avisa aqui)"
 
 #### 15. Sincronização em tempo real (precisa de 2 celulares + internet)
 - [ ] Num celular, clicar em "🔗 Conectar casal" (botão no formulário de planejamento, **não** no menu ⋯) → "Gerar código"

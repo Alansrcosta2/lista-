@@ -545,15 +545,30 @@
         <div class="modal-content">
             <button class="modal-close" id="fechar-despensa" aria-label="Fechar">&times;</button>
             <h2>📦 Despensa (estoque de casa)</h2>
-            <p style="color:var(--text-secondary); font-size:0.85rem; margin:6px 0;">Controle o que tem em casa. Quando o estoque estiver baixo, aviso para comprar. Registre a validade (opcional) e veja o que está vencendo — o botão 📅 de cada item edita a data.</p>
+            <p style="color:var(--text-secondary); font-size:0.85rem; margin:6px 0;">Controle o que tem em casa: cadastre o que tem, eu aviso quando estiver acabando e mostro o que está vencendo.</p>
+            <div style="background:var(--bg-surface); border:1px solid var(--border-color); border-radius:8px; padding:8px 10px; font-size:0.85rem; color:var(--text-secondary); margin:6px 0;">
+                <strong style="color:var(--text-primary);">❓ Como usar</strong>
+                <ol style="margin:4px 0 0; padding-left:18px; line-height:1.5;">
+                    <li><strong>Cadastre:</strong> o item, a quantidade que tem em casa (<strong>Qtd</strong>) e o <strong>Mínimo</strong> — o menor tanto que quer manter.</li>
+                    <li>Use <strong>+</strong> e <strong>−</strong> para ajustar quando gastar ou comprar mais.</li>
+                    <li>Quando chegar no mínimo aparece <strong>⚠️ baixo</strong> e o botão <strong>Comprar</strong> joga o item pra lista de compras.</li>
+                    <li><strong>Validade (opcional):</strong> informe a data; o botão <strong>📅</strong> de cada item edita depois. <strong>🗑️</strong> exclui o item.</li>
+                </ol>
+            </div>
             <div style="display:flex; flex-direction:column; gap:10px; margin:10px 0;">
                 <div class="autocomplete-container">
                     <input type="text" id="desp-nome" placeholder="Item (ex: arroz)" style="padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
                     <div id="autocomplete-despensa-list" class="autocomplete-items"></div>
                 </div>
-                <div style="display:flex; gap:8px;">
-                    <input type="number" id="desp-qtd" placeholder="Qtd" min="0" step="0.1" style="flex:1; min-width:0; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
-                    <input type="number" id="desp-min" placeholder="Mín." min="0" step="1" value="1" title="Quantidade mínima para avisar que está acabando" style="flex:1; min-width:0; padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
+                <div style="display:flex; gap:8px; align-items:flex-end;">
+                    <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;">
+                        <label for="desp-qtd" style="font-size:0.75rem; color:var(--text-secondary);">Qtd em casa</label>
+                        <input type="number" id="desp-qtd" placeholder="Qtd" min="0" step="0.1" style="padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
+                    </div>
+                    <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;">
+                        <label for="desp-min" style="font-size:0.75rem; color:var(--text-secondary);">Mínimo (avisa aqui)</label>
+                        <input type="number" id="desp-min" placeholder="Mín." min="0" step="1" value="1" title="Quantidade mínima para avisar que está acabando" style="padding:8px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-surface); color:var(--text-primary);">
+                    </div>
                     <button id="desp-add" class="config-btn" style="flex:1.2; min-width:0; background:var(--primary-color, #6366f1); color:#fff; border:none; justify-content:center;">+ Adicionar</button>
                 </div>
                 <div style="display:flex; gap:8px; align-items:center;">
