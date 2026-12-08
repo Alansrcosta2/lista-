@@ -1,4 +1,4 @@
-var CACHE_NAME = 'lista-mercado-cache-v29';
+var CACHE_NAME = 'lista-mercado-cache-v30';
 var ASSETS = [
   './',
   './index.html',

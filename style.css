@@ -1643,8 +1643,12 @@ input::placeholder, textarea::placeholder {
 /* ===== Toolbar da tela inicial (fora de media query: vale no celular também) ===== */
 /* Antes essas regras estavam dentro de @media (min-width: 768px) e nunca
    valiam no celular — por isso o Apagar Lista não esticava mesmo depois
-   do push. Agora valem em qualquer largura. */
-#toolbar .config-btn { flex: 1 1 180px; }
+   do push. Agora valem em qualquer largura.
+   A base é calc(50% - 4px) e não 180px: o flex decide a quebra de linha
+   pela base, e 180px + 180px + gap não cabem numa tela de ~350px — cada
+   botão caía sozinho na linha e crescia até 100%. Com metade menos metade
+   do gap, cabem sempre 2 por linha. */
+#toolbar .config-btn { flex: 1 1 calc(50% - 4px); }
 /* Apagar Lista é o 5º botão e ficava sozinho na linha com o canto vazio:
    ocupa a linha toda. */
 #toolbar #tb-apagar { flex: 1 1 100%; }

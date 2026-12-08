@@ -3089,7 +3089,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ===== SERVICE WORKER (PWA) + ATUALIZAÇÕES (igual ao amigo-oculto) =====
   // Versão desta cópia do app; tem que bater com version.json e com o
   // CACHE_NAME do service-worker.js. Bumpar os 3 juntos a cada release.
-  const APP_VERSAO = 'v29';
+  const APP_VERSAO = 'v30';
   function mostrarAvisoAtualizacao(versao) {
     const b = document.getElementById('update-banner');
     if (!b) return;
@@ -3116,8 +3116,8 @@ document.addEventListener('DOMContentLoaded', () => {
         try { await reg.update(); } catch (_) {}
         if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
       }
-      // Se o novo SW assumir, o controllerchange recarrega sozinho.
-      // Reserva: recarrega em 2s caso o evento não dispare.
+      // Recarrega em 2s para aplicar a versão nova (caminho manual:
+      // botão do banner ou 🔄). Não há mais reload automático.
       setTimeout(() => window.location.reload(), 2000);
     } catch (_) {}
   }
@@ -3127,15 +3127,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
         const isSecure = location.protocol === 'https:' || isLocalhost || location.protocol === 'file:';
         if (!isSecure) { console.log('[sw] não registrado: contexto inseguro'); return; }
-        // Recarrega automaticamente quando uma nova versão do app for ativada (apenas em atualização, não na 1ª instalação)
-        if (navigator.serviceWorker.controller) {
-          let refreshing = false;
-          navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (refreshing) return;
-            refreshing = true;
-            window.location.reload();
-          });
-        }
+        // Sem recarregamento automático ao trocar de versão: o reload
+        // depois da abertura mostrava a tela de abertura duas vezes.
+        // A versão nova avisa pelo banner e pelo botão 🔄, e entra
+        // sozinha na próxima abertura (ou na hora, ao tocar Atualizar).
+        // (Antes havia um listener de controllerchange recarregando aqui.)
         navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
           .then(reg => {
             console.log('[sw] registrado', reg.scope);

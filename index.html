@@ -28,8 +28,11 @@
 
 <body data-theme="dark" class="splashing">
 
-    <!-- Splash Screen -->
-    <div class="splash" id="splash">
+    <!-- Splash Screen: começa escondida. A splash do sistema já cobre a
+         abertura normal; a do app só aparece se a página demorar a carregar
+         (ver o timer no script abaixo) — senão o usuário vê duas telas de
+         abertura em sequência. -->
+    <div class="splash" id="splash" style="display:none">
         <div class="splash-logo">
             <img src="icons/splash.png" alt="Lista + Logo">
         </div>
@@ -38,6 +41,19 @@
         <div class="splash-foot">Carregando...</div>
     </div>
     <script>
+        // A splash do sistema já cobre a abertura normal; a splash do app
+        // só aparece se a página demorar a carregar — senão o usuário vê
+        // duas telas de abertura em sequência (ícone do sistema e depois
+        // "Lista + / Carregando...").
+        setTimeout(function () {
+            var s = document.getElementById('splash');
+            if (!s) return;
+            if (document.readyState === 'complete') {
+                document.body.classList.remove('splashing');
+            } else {
+                s.style.display = '';
+            }
+        }, 700);
         // Fallback independente de main.clean.js: esconde a splash após 6 s
         setTimeout(function () {
             var s = document.getElementById('splash');
