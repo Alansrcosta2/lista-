@@ -636,10 +636,11 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => { splash.style.display = 'none'; console.log('[splash] none'); }, 600);
     };
     window.addEventListener('load', () => {
-      // garante um tempo mínimo de exibição (~2.0s)
+      // garante um tempo mínimo de exibição (~1.5s) para a splash não
+      // passar voando na abertura
       const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       const elapsed = now - splashStart;
-      const minVisible = 1000; // ms
+      const minVisible = 1500; // ms
       const wait = Math.max(0, minVisible - elapsed);
       setTimeout(hideSplash, wait);
     });
@@ -3089,7 +3090,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ===== SERVICE WORKER (PWA) + ATUALIZAÇÕES (igual ao amigo-oculto) =====
   // Versão desta cópia do app; tem que bater com version.json e com o
   // CACHE_NAME do service-worker.js. Bumpar os 3 juntos a cada release.
-  const APP_VERSAO = 'v31';
+  const APP_VERSAO = 'v32';
   function mostrarAvisoAtualizacao(versao) {
     const b = document.getElementById('update-banner');
     if (!b) return;
