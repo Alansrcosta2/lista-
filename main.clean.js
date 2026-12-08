@@ -3089,7 +3089,38 @@ document.addEventListener('DOMContentLoaded', () => {
   // ===== SERVICE WORKER (PWA) + ATUALIZAÇÕES (igual ao amigo-oculto) =====
   // Versão desta cópia do app; tem que bater com version.json e com o
   // CACHE_NAME do service-worker.js. Bumpar os 3 juntos a cada release.
-  const APP_VERSAO = 'v26';
+  const APP_VERSAO = 'v27';
+  function mostrarAvisoAtualizacao(versao) {
+    const b = document.getElementById('update-banner');
+    if (!b) return;
+    const txt = b.querySelector('span');
+    if (txt && versao) txt.textContent = '✨ Nova versão ' + versao + ' disponível';
+    b.hidden = false;
+  }
+  function checarVersao() {
+    try {
+      fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(j => {
+          if (!j || !j.versao || j.versao === APP_VERSAO) return;
+          mostrarAvisoAtualizacao(j.versao);
+        })
+        .catch(() => {});
+    } catch (_) {}
+  }
+  async function atualizarApp() {
+    try { if (window.showToast) window.showToast('Buscando atualização…'); } catch (_) {}
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        try { await reg.update(); } catch (_) {}
+        if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
+      // Se o novo SW assumir, o controllerchange recarrega sozinho.
+      // Reserva: recarrega em 2s caso o evento não dispare.
+      setTimeout(() => window.location.reload(), 2000);
+    } catch (_) {}
+  }
   try {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -3104,37 +3135,6 @@ document.addEventListener('DOMContentLoaded', () => {
             refreshing = true;
             window.location.reload();
           });
-        }
-        function mostrarAvisoAtualizacao(versao) {
-          const b = document.getElementById('update-banner');
-          if (!b) return;
-          const txt = b.querySelector('span');
-          if (txt && versao) txt.textContent = '✨ Nova versão ' + versao + ' disponível';
-          b.hidden = false;
-        }
-        function checarVersao() {
-          try {
-            fetch('./version.json?ts=' + Date.now(), { cache: 'no-store' })
-              .then(r => r.ok ? r.json() : null)
-              .then(j => {
-                if (!j || !j.versao || j.versao === APP_VERSAO) return;
-                mostrarAvisoAtualizacao(j.versao);
-              })
-              .catch(() => {});
-          } catch (_) {}
-        }
-        async function atualizarApp() {
-          try { if (window.showToast) window.showToast('Buscando atualização…'); } catch (_) {}
-          try {
-            const reg = await navigator.serviceWorker.getRegistration();
-            if (reg) {
-              try { await reg.update(); } catch (_) {}
-              if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-            }
-            // Se o novo SW assumir, o controllerchange recarrega sozinho.
-            // Reserva: recarrega em 2s caso o evento não dispare.
-            setTimeout(() => window.location.reload(), 2000);
-          } catch (_) {}
         }
         navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
           .then(reg => {
@@ -3331,11 +3331,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const installBtn = document.getElementById('install-btn');
   let deferredInstallPrompt = null;
   const jaInstalado = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-  // O botão fica visível sempre (antes só aparecia se o navegador disparasse
-  // beforeinstallprompt — no iPhone esse evento nunca dispara e não havia
-  // nenhum caminho visível para instalar). Sem prompt, o clique mostra as
-  // instruções manuais de instalação.
-  if (installBtn && !jaInstalado()) installBtn.style.display = '';
+  // O botão fica visível sempre. Quando o app NÃO está instalado, ele
+  // instala (antes só aparecia se o navegador disparasse beforeinstallprompt
+  // — no iPhone esse evento nunca dispara e não havia nenhum caminho visível
+  // para instalar). Quando JÁ está instalado, ele vira botão de atualizar:
+  // tocar verifica se tem versão nova e aplica na hora.
+  if (installBtn) installBtn.style.display = '';
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
@@ -3343,6 +3344,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   if (installBtn) {
     installBtn.addEventListener('click', async () => {
+      if (jaInstalado()) { atualizarApp(); return; }
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
